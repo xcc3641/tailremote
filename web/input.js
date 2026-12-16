@@ -301,13 +301,14 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
       retry?.catch?.(failed);
     });
   }
-  function toggleGameMode() {
+  function exitGameMode() {
     releaseAll();
     gameModeArmed = false;
-    if (gameMode()) {
-      document.exitPointerLock();
-      return;
-    }
+    if (gameMode()) document.exitPointerLock();
+  }
+  function toggleGameMode() {
+    if (gameMode()) return exitGameMode();
+    releaseAll();
     gameModeArmed = true;
     lockPointer();
   }
@@ -452,11 +453,15 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
     // View-only: leave keys to the browser; nothing is forwarded to the host.
     if (isViewOnly() || !event.code || event.code === 'Unidentified') return;
     const down = event.type === 'keydown';
-    // Option/Alt+G toggles game mode here and never reaches the host.
-    if (event.code === 'KeyG' && event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey &&
-        getHost?.()?.platform === 'windows') {
+    // Option/Alt+G toggles game mode and Option/Alt+Esc leaves it; neither reaches the host,
+    // where Alt+Esc would switch windows.
+    if ((event.code === 'KeyG' || event.code === 'Escape') && event.altKey && !event.ctrlKey && !event.metaKey &&
+        !event.shiftKey && getHost?.()?.platform === 'windows') {
       event.preventDefault();
-      if (down && !event.repeat) toggleGameMode();
+      if (down && !event.repeat) {
+        if (event.code === 'KeyG') toggleGameMode();
+        else exitGameMode();
+      }
       return;
     }
     if (down && getHost?.()?.platform === 'windows' &&
