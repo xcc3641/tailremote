@@ -11,6 +11,7 @@ bool autoUnlockConfigured();
 bool setAutoUnlockSecret(std::string_view utf8); // empty clears it
 std::wstring loadAutoUnlockSecret();           // empty when unset or undecryptable
 bool lockScreenShowing();
+bool signInUiShowing();                        // LogonUI (password box) is up in this session
 // After a failed attempt, stop typing until the secret is set again (avoids account lockout).
 bool autoUnlockSuspended();
 void noteAutoUnlockFailed();

@@ -229,7 +229,16 @@ void Session::runAutoUnlock() {
     sendMessage(R"({"type":"auto-unlock","state":"typing"})");
     input_.release();
     tap("ControlLeft");  // raises the lock-screen curtain without typing a character
-    if (!wait(1200)) { SecureZeroMemory(secret.data(), secret.size() * sizeof(wchar_t)); return; }
+    bool ready = false;
+    for (int i = 0; i < 25 && !ready; ++i) {
+        if (!wait(200)) break;
+        ready = signInUiShowing();
+    }
+    if (!ready || !wait(800)) {
+        SecureZeroMemory(secret.data(), secret.size() * sizeof(wchar_t));
+        if (!autoUnlockCancel_.load()) noteAutoUnlockStage("no-sign-in-box");
+        return;
+    }
     key("ControlLeft", true); tap("KeyA"); key("ControlLeft", false);
     tap("Backspace");
     input_.typeText(secret);

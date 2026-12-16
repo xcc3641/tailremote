@@ -108,8 +108,13 @@ bool lockScreenShowing() {
         return false;
     const bool locked = info->Level == 1 && info->Data.WTSInfoExLevel1.SessionFlags == WTS_SESSIONSTATE_LOCK;
     WTSFreeMemory(info);
-    if (!locked) return false;
-    // A UAC prompt also lives on Winlogon: never type a password into it.
-    return processRunningInSession(L"LogonUI.exe", session) && !processRunningInSession(L"consent.exe", session);
+    // LogonUI exits while the curtain sits idle, so only rule out a UAC prompt here.
+    return locked && !processRunningInSession(L"consent.exe", session);
+}
+
+bool signInUiShowing() {
+    DWORD session = 0;
+    return ProcessIdToSessionId(GetCurrentProcessId(), &session) &&
+           processRunningInSession(L"LogonUI.exe", session);
 }
 } // namespace tv
