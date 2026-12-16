@@ -452,8 +452,8 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
     // View-only: leave keys to the browser; nothing is forwarded to the host.
     if (isViewOnly() || !event.code || event.code === 'Unidentified') return;
     const down = event.type === 'keydown';
-    // Option/Alt+Esc toggles game mode here and never reaches the host, where Alt+Esc switches windows.
-    if (event.code === 'Escape' && event.altKey && !event.ctrlKey && !event.metaKey &&
+    // Option/Alt+G toggles game mode here and never reaches the host.
+    if (event.code === 'KeyG' && event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey &&
         getHost?.()?.platform === 'windows') {
       event.preventDefault();
       if (down && !event.repeat) toggleGameMode();
