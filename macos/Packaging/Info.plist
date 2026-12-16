@@ -7,9 +7,9 @@
     <key>CFBundleExecutable</key>
     <string>TailRemote</string>
     <key>CFBundleName</key>
-    <string>TailRemote</string>
+    <string>TailRemote+</string>
     <key>CFBundleDisplayName</key>
-    <string>TailRemote</string>
+    <string>TailRemote+</string>
     <key>CFBundleIconFile</key>
     <string>TailRemote.icns</string>
     <key>CFBundlePackageType</key>

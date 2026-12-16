@@ -136,7 +136,7 @@ final class AppUpdater {
             guard manual else { return nil }
             state = .idle
             if showAlerts {
-                showInfoAlert(title: "TailRemote", body: Self.disabledMessage)
+                showInfoAlert(title: AppIdentity.displayName, body: Self.disabledMessage)
             }
             return Self.disabledMessage
         }

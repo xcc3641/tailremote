@@ -1,5 +1,6 @@
 #include "I18n.h"
 #include "InstallerInternal.h"
+#include "AppDisplayName.h"
 #include "updater/Updater.h"
 #include "WinFs.h"
 #include <windows.h>
@@ -424,7 +425,7 @@ void paintWindow() {
 
         // Header: 44x44 brand icon + Title + version + subtitle
         drawBrandIcon(pxf(28.0f), pxf(28.0f), pxf(44.0f), pxf(44.0f));
-        std::wstring heading = gMode == Mode::Install ? L"TailRemote" : T(i18n::Key::InstUninstallTitle);
+        std::wstring heading = gMode == Mode::Install ? std::wstring(tv::kAppDisplayName) : T(i18n::Key::InstUninstallTitle);
         drawText(heading, gFmtTitle.Get(), pxf(86.0f), pxf(27.0f), float(cw) - pxf(144.0f), pxf(24.0f), cInk);
         std::wstring sub = gMode == Mode::Install
             ? (T(i18n::Key::InstSubtitle) + L"  ·  v" + gVersion)

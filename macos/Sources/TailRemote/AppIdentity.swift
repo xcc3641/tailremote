@@ -4,6 +4,8 @@ import Foundation
 /// `macos/Packaging/Info.plist` and the `bundle_id` variable in `macos/build.sh`.
 enum AppIdentity {
     static let bundleIdentifier = "com.yichenlab.tailremote"
+    /// User-visible name; keep the bundle folder/executable as TailRemote(.app) for CLI lookups.
+    static let displayName = "TailRemote+"
     static let daemonLabel = bundleIdentifier + ".daemon"
     static let daemonPlistName = daemonLabel + ".plist"
 
