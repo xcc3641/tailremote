@@ -581,7 +581,7 @@ function startViewer() {
     cancelPending: () => current?.sendInput.cancelPending?.(),
     onBeforePaste: transfer.syncClipboardBeforePaste,
     onRemoteClipboardAction: transfer.noteRemoteClipboardAction,
-    onGameMode: (state) => transfer.showToast(t(`gameMode.${state}`), state === 'click' ? 4000 : 2500),
+    onGameMode: (state, vars) => transfer.showToast(t(`gameMode.${state}`, vars), state === 'click' ? 4000 : 2500),
   });
   panels = installPanels({
     panel,

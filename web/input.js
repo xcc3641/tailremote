@@ -289,6 +289,13 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
   // Game mode: the pointer is locked to the stage and only relative motion and bare clicks are sent.
   const gameMode = () => document.pointerLockElement === stage;
   let gameModeArmed = false;
+  const SENSITIVITY_KEY = 'tailremote.gameSensitivity';
+  let gameSensitivity = Number(globalThis.localStorage?.getItem(SENSITIVITY_KEY)) || 2;
+  function adjustSensitivity(factor) {
+    gameSensitivity = Math.round(Math.min(16, Math.max(0.25, gameSensitivity * factor)) * 100) / 100;
+    globalThis.localStorage?.setItem(SENSITIVITY_KEY, String(gameSensitivity));
+    onGameMode?.('sensitivity', { value: gameSensitivity });
+  }
   function lockPointer() {
     // Without a recent user gesture the lock is refused; ask for a click instead.
     const failed = () => { if (gameModeArmed && !gameMode()) onGameMode?.('click'); };
@@ -349,7 +356,13 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
   window.addEventListener('mousemove', (event) => {
     if (gameMode()) {
       if (event.movementX || event.movementY) {
-        send({ type: 'pointer', action: 'rel', dx: event.movementX, dy: event.movementY, modifiers: modifiers(event) });
+        send({
+          type: 'pointer',
+          action: 'rel',
+          dx: event.movementX * gameSensitivity,
+          dy: event.movementY * gameSensitivity,
+          modifiers: modifiers(event),
+        });
       }
       return;
     }
@@ -462,6 +475,13 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
         if (event.code === 'KeyG') toggleGameMode();
         else exitGameMode();
       }
+      return;
+    }
+    // Option/Alt+= and Option/Alt+- tune game-mode mouse sensitivity.
+    if ((event.code === 'Equal' || event.code === 'Minus') && event.altKey && !event.ctrlKey && !event.metaKey &&
+        gameMode()) {
+      event.preventDefault();
+      if (down) adjustSensitivity(event.code === 'Equal' ? 1.25 : 0.8);
       return;
     }
     if (down && getHost?.()?.platform === 'windows' &&
