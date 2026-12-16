@@ -162,6 +162,7 @@ function startViewer() {
   };
 
   function refreshBadges() {
+    $('gameButton').hidden = touchViewer || host?.platform !== 'windows';
     if (!display || !prefs) return;
     const isWin = host?.platform === 'windows';
     const target = viewerMatchTarget(host?.platform);

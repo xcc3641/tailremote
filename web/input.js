@@ -292,8 +292,7 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
   const SENSITIVITY_KEY = 'tailremote.gameSensitivity';
   let gameSensitivity = Number(globalThis.localStorage?.getItem(SENSITIVITY_KEY)) || 2;
   function adjustSensitivity(factor) {
-    gameSensitivity = Math.round(Math.min(16, Math.max(0.25, gameSensitivity * factor)) * 100) / 100;
-    globalThis.localStorage?.setItem(SENSITIVITY_KEY, String(gameSensitivity));
+    setGameSensitivity(gameSensitivity * factor);
     onGameMode?.('sensitivity', { value: gameSensitivity });
   }
   function lockPointer() {
@@ -313,11 +312,18 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
     gameModeArmed = false;
     if (gameMode()) document.exitPointerLock();
   }
-  function toggleGameMode() {
-    if (gameMode()) return exitGameMode();
+  function enterGameMode() {
     releaseAll();
     gameModeArmed = true;
     lockPointer();
+  }
+  function toggleGameMode() {
+    if (gameMode()) exitGameMode();
+    else enterGameMode();
+  }
+  function setGameSensitivity(value) {
+    gameSensitivity = Math.round(Math.min(16, Math.max(0.25, Number(value) || 1)) * 100) / 100;
+    globalThis.localStorage?.setItem(SENSITIVITY_KEY, String(gameSensitivity));
   }
   document.addEventListener('pointerlockchange', () => {
     const on = gameMode();
@@ -631,6 +637,11 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
   });
   return {
     releaseAll,
+    enterGameMode,
+    setGameSensitivity,
+    get gameSensitivity() {
+      return gameSensitivity;
+    },
     sendSas,
     sendPower,
     openSoftKeyboard,
