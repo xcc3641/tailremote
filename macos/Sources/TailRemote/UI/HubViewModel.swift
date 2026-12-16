@@ -558,6 +558,35 @@ final class HubViewModel {
 
     private var wakeFeedbackTasks: [String: Task<Void, Never>] = [:]
 
+    /// Restart or shut down a peer host; the result shows in the row's status line.
+    func power(peer: DesktopPeer, action: String) {
+        guard peer.available, peer.canPower, let url = peer.url else { return }
+        let peerID = peer.id
+        wakeFeedbackTasks[peerID]?.cancel()
+        peerWakeFeedback[peerID] = nil
+        Task { [weak self] in
+            guard let self else { return }
+            do {
+                try await PeerDiscovery.requestPower(url: url, action: action)
+                let key = action == "restart" ? "devices.restartSent" : "devices.shutdownSent"
+                self.peerWakeFeedback[peerID] = WakeFeedback(message: AppLanguage.shared.t(key), isError: false)
+            } catch {
+                let raw = error.localizedDescription
+                self.peerWakeFeedback[peerID] = WakeFeedback(
+                    message: AppLanguage.shared.t("devices.powerFailed"),
+                    isError: true,
+                    detail: raw.isEmpty ? nil : raw
+                )
+            }
+            self.wakeFeedbackTasks[peerID] = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(5))
+                guard !Task.isCancelled, let self else { return }
+                self.peerWakeFeedback[peerID] = nil
+                await self.refreshPeers(skipSync: false, background: true)
+            }
+        }
+    }
+
     func wake(peer: DesktopPeer) {
         guard !peer.available, !peer.lan.isEmpty, !wakingPeerIDs.contains(peer.id) else { return }
         let peerID = peer.id

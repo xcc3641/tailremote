@@ -511,6 +511,7 @@ final class HubViewController: NSViewController {
                         copiedURL: state.copiedPeerID == peer.id,
                         onConnect: { [weak self] targetPeer in self?.model.connect(to: targetPeer) },
                         onWake: { [weak self] targetPeer in self?.model.wake(peer: targetPeer) },
+                        onPower: { [weak self] targetPeer, action in self?.model.power(peer: targetPeer, action: action) },
                         onCopyURL: { [weak self] targetPeer in self?.model.copyPeerURL(targetPeer) },
                         onOpenTroubleshooting: { [weak self] in
                             guard let self else { return }

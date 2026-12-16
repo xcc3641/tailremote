@@ -411,6 +411,7 @@ final class PeerRow {
     private var currentPeer: DesktopPeer
     private let onConnect: (DesktopPeer) -> Void
     private let onWake: (DesktopPeer) -> Void
+    private let onPower: (DesktopPeer, String) -> Void
     private let onCopyURL: (DesktopPeer) -> Void
 
     private let badge: IconBadge
@@ -434,6 +435,7 @@ final class PeerRow {
 
     private let connectButton: ModernButton
     private let wakeButton: ModernButton
+    private let moreButton: ModernButton
 
     init(
         peer: DesktopPeer,
@@ -444,12 +446,14 @@ final class PeerRow {
         copiedURL: Bool = false,
         onConnect: @escaping (DesktopPeer) -> Void,
         onWake: @escaping (DesktopPeer) -> Void,
+        onPower: @escaping (DesktopPeer, String) -> Void = { _, _ in },
         onCopyURL: @escaping (DesktopPeer) -> Void,
         onOpenTroubleshooting: @escaping () -> Void
     ) {
         self.currentPeer = peer
         self.onConnect = onConnect
         self.onWake = onWake
+        self.onPower = onPower
         self.onCopyURL = onCopyURL
 
         self.badge = IconBadge(
@@ -491,6 +495,7 @@ final class PeerRow {
             minWidth: Self.actionPillMinWidth,
             title: AppLanguage.shared.t("devices.wake")
         )
+        self.moreButton = ModernButton(variant: .secondary, compact: true, leadingSymbol: "ellipsis")
 
         view.translatesAutoresizingMaskIntoConstraints = false
         nameLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
@@ -510,6 +515,9 @@ final class PeerRow {
             guard let self else { return }
             self.onWake(self.currentPeer)
         }
+        moreButton.onClick = { [weak self] in
+            self?.showPowerMenu()
+        }
 
         let textStack = HubTheme.makeStack([
             nameButton,
@@ -519,7 +527,7 @@ final class PeerRow {
         ], orientation: .vertical, alignment: .leading, spacing: 2)
 
         let spacer = HubTheme.makeSpacer(priority: .init(1))
-        let row = HubTheme.makeStack([badge.view, textStack, spacer, connectButton, wakeButton], orientation: .horizontal, alignment: .centerY, spacing: 12)
+        let row = HubTheme.makeStack([badge.view, textStack, spacer, connectButton, wakeButton, moreButton], orientation: .horizontal, alignment: .centerY, spacing: 12)
         view.addSubview(row)
         row.pinEdges(to: view, horizontal: 16, vertical: 10)
 
@@ -583,7 +591,7 @@ final class PeerRow {
             statusLabel.textColor = HubTheme.successGreen
             statusLabel.stringValue = lang.t("share.copied")
             mode = .status
-        } else if !peer.available, let wakeFeedback {
+        } else if let wakeFeedback {
             let color: NSColor = wakeFeedback.isError ? .systemOrange : HubTheme.successGreen
             statusDot.style = .fill(color)
             statusLabel.textColor = color
@@ -628,6 +636,8 @@ final class PeerRow {
         let showWake = !peer.available && peer.canWake
         connectButton.isHidden = !peer.available
         wakeButton.isHidden = !showWake
+        moreButton.isHidden = !(peer.available && peer.canPower)
+        moreButton.toolTip = lang.t("devices.more")
         if peer.available {
             connectButton.variant = isViewing ? .secondary : .primary
             connectButton.configure(
@@ -640,5 +650,49 @@ final class PeerRow {
             wakeButton.isLoading = isWaking
             wakeButton.isEnabled = !isWaking
         }
+    }
+
+    private func showPowerMenu() {
+        let lang = AppLanguage.shared
+        let menu = NSMenu()
+        for (action, key) in [("restart", "devices.restart"), ("shutdown", "devices.shutdown")] {
+            let item = NSMenuItem(title: lang.t(key), action: #selector(PowerMenuTarget.choose(_:)), keyEquivalent: "")
+            item.representedObject = action
+            item.target = powerMenuTarget
+            menu.addItem(item)
+        }
+        powerMenuTarget.onChoose = { [weak self] action in self?.confirmPower(action) }
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: moreButton.bounds.height + 4), in: moreButton)
+    }
+
+    private func confirmPower(_ action: String) {
+        let lang = AppLanguage.shared
+        let peer = currentPeer
+        let restart = action == "restart"
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = lang.t(restart ? "devices.restartTitle" : "devices.shutdownTitle")
+        alert.informativeText = lang.t(restart ? "devices.restartConfirm" : "devices.shutdownConfirm", ["name": peer.name])
+        alert.addButton(withTitle: lang.t(restart ? "devices.restart" : "devices.shutdown"))
+        alert.addButton(withTitle: lang.t("devices.cancel"))
+        let handle: (NSApplication.ModalResponse) -> Void = { [weak self] response in
+            guard response == .alertFirstButtonReturn else { return }
+            self?.onPower(peer, action)
+        }
+        if let window = view.window {
+            alert.beginSheetModal(for: window, completionHandler: handle)
+        } else {
+            handle(alert.runModal())
+        }
+    }
+
+    private let powerMenuTarget = PowerMenuTarget()
+}
+
+@MainActor
+private final class PowerMenuTarget: NSObject {
+    var onChoose: ((String) -> Void)?
+    @objc func choose(_ sender: NSMenuItem) {
+        if let action = sender.representedObject as? String { onChoose?(action) }
     }
 }
