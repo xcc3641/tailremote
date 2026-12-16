@@ -382,6 +382,17 @@ bool triggerRemoteSas() {
     return SetEvent(evt) != FALSE;
 }
 
+bool requestSystemPower(bool restart) {
+    WinHandle token;
+    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY, &token.h)) return false;
+    enablePrivilege(token, SE_SHUTDOWN_NAME);
+    // FORCE_OTHERS: the host may run as SYSTEM while a user (another session owner) is signed in.
+    const DWORD flags = SHUTDOWN_FORCE_OTHERS | SHUTDOWN_FORCE_SELF | (restart ? SHUTDOWN_RESTART : SHUTDOWN_POWEROFF);
+    const DWORD err = InitiateShutdownW(nullptr, nullptr, 0, flags,
+                                        SHTDN_REASON_MAJOR_OTHER | SHTDN_REASON_MINOR_OTHER | SHTDN_REASON_FLAG_PLANNED);
+    return err == ERROR_SUCCESS || err == ERROR_SHUTDOWN_IN_PROGRESS;
+}
+
 bool serviceInstalled() {
     ScHandle scm{OpenSCManagerW(nullptr, nullptr, SC_MANAGER_CONNECT)};
     if (!scm) return false;

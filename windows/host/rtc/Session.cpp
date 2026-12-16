@@ -160,6 +160,19 @@ void Session::onDataChannelMessageCb(void* ud, const uint8_t* data, size_t len) 
         return;
     }
     std::string_view msg(reinterpret_cast<const char*>(data), len);
+    if (msg.find("\"power\"") != std::string_view::npos) {
+        if (auto doc = JsonDoc::parse(msg); doc && doc["type"].str() == "power") {
+            const std::string action = doc["action"].str();
+            bool ok = false;
+            if (action == "restart" || action == "shutdown") {
+                self->input_.release();
+                ok = requestSystemPower(action == "restart");
+            }
+            self->sendMessage(ok ? R"({"type":"power-result","ok":true})"
+                                 : R"({"type":"power-result","ok":false})");
+            return;
+        }
+    }
     if (msg.find("\"sas\"") != std::string_view::npos) {
         if (auto doc = JsonDoc::parse(msg); doc && doc["type"].str() == "sas") {
             const uint64_t now = GetTickCount64();
