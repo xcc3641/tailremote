@@ -2,6 +2,7 @@
 #include <windows.h>
 #include <cstdint>
 #include <mutex>
+#include <string>
 #include <string_view>
 
 namespace tv {
@@ -15,12 +16,14 @@ public:
     void receive(std::string_view message);
     void receiveBinary(const uint8_t* data, size_t len);
     void release();
+    void typeText(std::wstring_view text);
 private:
     void sendInputs(UINT count, INPUT* events);
     void mouse(DWORD flags, LONG x = 0, LONG y = 0, DWORD data = 0);
     void mouseButton(uint8_t button, bool down);
     void sendKey(uint8_t encoded, bool up);
     void handleKey(std::string_view code, bool down);
+    void sendUnicode(std::wstring_view chars);
 
     RECT bounds_;
     InputSink sink_ = nullptr;

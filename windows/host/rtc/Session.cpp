@@ -1,4 +1,5 @@
 #include "Session.h"
+#include "AutoUnlock.h"
 #include "Json.h"
 #include "Service.h"
 #include "TailHTTP.h"
@@ -76,6 +77,8 @@ Session::Session(Rtc& rtc, Display display, int fps, int maxBitrate, bool showCu
 }
 
 Session::~Session() {
+    autoUnlockCancel_.store(true);
+    if (autoUnlockThread_.joinable()) autoUnlockThread_.join();
     const bool hadTransport = (transport_ != nullptr);
     if (hadTransport) http::globalTransferPacer().sessionEnded();
     loopback_.stop();
@@ -144,6 +147,10 @@ void Session::onDataChannelMessageCb(void* ud, const uint8_t* data, size_t len) 
             return;
         }
         std::string_view msg(reinterpret_cast<const char*>(data), len);
+        if (msg == "video-ready") {
+            self->startAutoUnlock();
+            return;
+        }
         if (msg == "request-keyframe") {
             const uint64_t now = GetTickCount64();
             uint64_t prev = self->lastKeyframeReqMs_.load(std::memory_order_relaxed);
@@ -192,6 +199,44 @@ void Session::onDataChannelMessageCb(void* ud, const uint8_t* data, size_t len) 
         }
     }
     self->input_.receive(msg);
+}
+
+void Session::startAutoUnlock() {
+    if (autoUnlockStarted_.exchange(true)) return;
+    if (!autoUnlockAvailable() || !autoUnlockConfigured() || autoUnlockSuspended()) return;
+    autoUnlockThread_ = std::thread([this] { runAutoUnlock(); });
+}
+
+// Types the stored password once when the first frame shows the lock or sign-in screen.
+void Session::runAutoUnlock() {
+    auto wait = [this](int ms) {
+        for (int t = 0; t < ms && !autoUnlockCancel_.load(); t += 100) Sleep(100);
+        return !autoUnlockCancel_.load();
+    };
+    auto key = [this](const char* code, bool down) {
+        input_.receive(std::string(R"({"type":"key","action":")") + (down ? "down" : "up") +
+                       R"(","code":")" + code + R"("})");
+    };
+    auto tap = [&](const char* code) { key(code, true); key(code, false); };
+    if (!wait(800) || !lockScreenShowing()) return;
+    std::wstring secret = loadAutoUnlockSecret();
+    if (secret.empty()) return;
+    sendMessage(R"({"type":"auto-unlock","state":"typing"})");
+    input_.release();
+    tap("ControlLeft");  // raises the lock-screen curtain without typing a character
+    if (!wait(1200)) { SecureZeroMemory(secret.data(), secret.size() * sizeof(wchar_t)); return; }
+    key("ControlLeft", true); tap("KeyA"); key("ControlLeft", false);
+    tap("Backspace");
+    input_.typeText(secret);
+    SecureZeroMemory(secret.data(), secret.size() * sizeof(wchar_t));
+    tap("Enter");
+    bool unlocked = false;
+    for (int i = 0; i < 16 && !unlocked; ++i) {
+        if (!wait(500)) return;
+        unlocked = !lockScreenShowing();
+    }
+    if (!unlocked) noteAutoUnlockFailed();
+    sendMessage(unlocked ? R"({"type":"auto-unlock","state":"done"})" : R"({"type":"auto-unlock","state":"failed"})");
 }
 
 void Session::startVideoLocked(VideoCodec codec, H264Profile h264Profile, CaptureFitPolicy fitPolicy) {

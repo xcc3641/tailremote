@@ -399,6 +399,11 @@ export function initSession({
               directionSwitched();
               return;
             }
+            if (msg?.type === 'auto-unlock' && current === session) {
+              const key = { typing: 'autoUnlock.typing', done: 'autoUnlock.done', failed: 'autoUnlock.failed' }[msg.state];
+              if (key) getTransfer?.()?.showToast(t(key), msg.state === 'failed' ? 6000 : 3000);
+              return;
+            }
             if (msg?.type === 'power-result' && current === session) {
               if (msg.ok === false) getTransfer?.()?.showToast(t('power.failed', { name: getHost()?.name || '' }), 5000);
               return;

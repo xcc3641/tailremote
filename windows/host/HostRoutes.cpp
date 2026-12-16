@@ -1,6 +1,7 @@
 #include "HostInternal.h"
 #include "DisplayModes.h"
 #include "Service.h"
+#include "AutoUnlock.h"
 #include "VirtualDisplay.h"
 #include "WakeOnLAN.h"
 #include "WinFs.h"
@@ -236,6 +237,8 @@ void registerCommonRoutes(http::Server& srv, bool isDirect, const bool& test,
                .set("networkError", net.error)
                .set("launchAtLogin", launchAtLogin())
                .set("remoteUnlock", serviceInstalled())
+               .set("autoUnlockAvailable", autoUnlockAvailable())
+               .set("autoUnlock", autoUnlockConfigured())
                .set("displayModes", physicalModes)
                .set("virtualDisplays", physicalModes)
                .set("virtualDisplayDriverInstalled", vdd::isDriverInstalled());
@@ -401,6 +404,20 @@ void registerCommonRoutes(http::Server& srv, bool isDirect, const bool& test,
         }
         auto out = MutJsonDoc::object();
         out.root().set("ok", true).set("mac", *mac).set("via", deviceName()).set("relayed", false);
+        reply(res, out);
+    });
+    srv.Post("/api/auto-unlock", [isDirect](const Req& r, Res& res) {
+        if (isDirect) return replyError(res, "Tailnet access required.", 403);
+        if (!autoUnlockAvailable()) return replyError(res, "Turn on Remote Unlock in TailRemote first.", 409);
+        auto bodyDoc = parseBody(r.body);
+        if (!bodyDoc || !bodyDoc.root().isObject()) return replyError(res, "Invalid JSON body.", 400);
+        std::string secret = bodyDoc.root().str("secret");
+        if (secret.size() > 256) return replyError(res, "Password is too long.", 400);
+        const bool ok = setAutoUnlockSecret(secret);
+        SecureZeroMemory(secret.data(), secret.size());
+        if (!ok) return replyError(res, "Could not save the password.", 500);
+        auto out = MutJsonDoc::object();
+        out.root().set("ok", true).set("autoUnlock", autoUnlockConfigured());
         reply(res, out);
     });
     srv.Post("/api/power", [isDirect](const Req& r, Res& res) {
