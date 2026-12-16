@@ -172,7 +172,7 @@ add_executable(TailRemote WIN32
   installer/InstallerPayload.cpp
   installer/LzmaBcj.c
 )
-tv_add_version_rc(TailRemote "TailRemote" "TailRemote" "TailRemote.exe")
+tv_add_version_rc(TailRemote "TailRemote+" "TailRemote" "TailRemote.exe")
 target_include_directories(TailRemote PRIVATE host panel installer ../shared)
 target_link_libraries(TailRemote PRIVATE host comctl32 d2d1 dwrite uiautomationcore)
 
