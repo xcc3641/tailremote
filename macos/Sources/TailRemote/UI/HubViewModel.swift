@@ -558,6 +558,32 @@ final class HubViewModel {
 
     private var wakeFeedbackTasks: [String: Task<Void, Never>] = [:]
 
+    /// Saves (or, with an empty secret, clears) the auto unlock password on a peer host.
+    func setAutoUnlock(peer: DesktopPeer, secret: String) {
+        guard peer.available, peer.autoUnlock != nil, let url = peer.url else { return }
+        let peerID = peer.id
+        wakeFeedbackTasks[peerID]?.cancel()
+        Task { [weak self] in
+            guard let self else { return }
+            do {
+                let result = try await PeerDiscovery.postToPeer(url: url, path: "api/auto-unlock", body: ["secret": secret])
+                let on = (result["autoUnlock"] as? Bool) ?? !secret.isEmpty
+                self.peerWakeFeedback[peerID] = WakeFeedback(
+                    message: AppLanguage.shared.t(on ? "devices.autoUnlockOn" : "devices.autoUnlockOff"), isError: false)
+            } catch {
+                let raw = error.localizedDescription
+                self.peerWakeFeedback[peerID] = WakeFeedback(
+                    message: AppLanguage.shared.t("devices.autoUnlockFailed"), isError: true, detail: raw.isEmpty ? nil : raw)
+            }
+            await self.refreshPeers(skipSync: false, background: true)
+            self.wakeFeedbackTasks[peerID] = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(4))
+                guard !Task.isCancelled, let self else { return }
+                self.peerWakeFeedback[peerID] = nil
+            }
+        }
+    }
+
     /// Restart or shut down a peer host; the result shows in the row's status line.
     func power(peer: DesktopPeer, action: String) {
         guard peer.available, peer.canPower, let url = peer.url else { return }
@@ -567,7 +593,7 @@ final class HubViewModel {
         Task { [weak self] in
             guard let self else { return }
             do {
-                try await PeerDiscovery.requestPower(url: url, action: action)
+                try await PeerDiscovery.postToPeer(url: url, path: "api/power", body: ["action": action])
                 let key = action == "restart" ? "devices.restartSent" : "devices.shutdownSent"
                 self.peerWakeFeedback[peerID] = WakeFeedback(message: AppLanguage.shared.t(key), isError: false)
             } catch {

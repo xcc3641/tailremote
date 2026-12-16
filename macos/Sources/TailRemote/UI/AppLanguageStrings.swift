@@ -114,6 +114,15 @@ extension AppLanguage {
     devices.shutdownSent
     devices.powerFailed
     devices.cancel
+    devices.autoUnlock
+    devices.autoUnlockTitle
+    devices.autoUnlockInfo
+    devices.autoUnlockPlaceholder
+    devices.autoUnlockSave
+    devices.autoUnlockTurnOff
+    devices.autoUnlockOn
+    devices.autoUnlockOff
+    devices.autoUnlockFailed
     """
 
     private static let rawTables: [(String, String)] = [
@@ -196,6 +205,15 @@ extension AppLanguage {
         Shutdown command sent
         Power command failed
         Cancel
+        Auto Unlock…
+        Auto unlock
+        When a connection lands on the lock or sign-in screen of {name}, this password is typed for you. It is stored encrypted on {name} only.
+        Windows password or PIN
+        Save
+        Turn Off
+        Auto unlock is on
+        Auto unlock is off
+        Could not set auto unlock
         """),
         ("zh-Hans", """
         TailRemote · 仅本地
@@ -276,6 +294,15 @@ extension AppLanguage {
         关机指令已发送
         电源操作失败
         取消
+        自动解锁…
+        自动解锁
+        连接 {name} 时如果停在锁屏或登录界面，会自动输入这个密码。密码只加密保存在 {name} 上。
+        Windows 密码或 PIN
+        保存
+        关闭自动解锁
+        自动解锁已开启
+        自动解锁已关闭
+        自动解锁设置失败
         """),
         ("zh-Hant", """
         TailRemote · 僅本機
@@ -356,6 +383,15 @@ extension AppLanguage {
         關機指令已傳送
         電源操作失敗
         取消
+        自動解鎖…
+        自動解鎖
+        連線 {name} 時若停在鎖定或登入畫面，會自動輸入這個密碼。密碼只加密儲存在 {name} 上。
+        Windows 密碼或 PIN
+        儲存
+        關閉自動解鎖
+        自動解鎖已開啟
+        自動解鎖已關閉
+        自動解鎖設定失敗
         """),
         ("ja", """
         TailRemote · ローカル
@@ -436,6 +472,15 @@ extension AppLanguage {
         シャットダウンコマンドを送信しました
         電源操作に失敗しました
         キャンセル
+        自動ロック解除…
+        自動ロック解除
+        {name} に接続したときロック画面やサインイン画面なら、このパスワードを自動入力します。パスワードは {name} にのみ暗号化して保存されます。
+        Windows のパスワードまたは PIN
+        保存
+        オフにする
+        自動ロック解除をオンにしました
+        自動ロック解除をオフにしました
+        自動ロック解除を設定できませんでした
         """),
         ("ko", """
         TailRemote · 로컬
@@ -516,6 +561,15 @@ extension AppLanguage {
         종료 명령을 보냈습니다
         전원 명령 실패
         취소
+        자동 잠금 해제…
+        자동 잠금 해제
+        {name}에 연결할 때 잠금 또는 로그인 화면이면 이 암호를 자동으로 입력합니다. 암호는 {name}에만 암호화되어 저장됩니다.
+        Windows 암호 또는 PIN
+        저장
+        끄기
+        자동 잠금 해제를 켰습니다
+        자동 잠금 해제를 껐습니다
+        자동 잠금 해제를 설정하지 못했습니다
         """),
         ("de", """
         TailRemote · Lokal
@@ -596,6 +650,15 @@ extension AppLanguage {
         Ausschalt-Befehl gesendet
         Energiebefehl fehlgeschlagen
         Abbrechen
+        Automatisch entsperren…
+        Automatisch entsperren
+        Landet eine Verbindung zu {name} auf dem Sperr- oder Anmeldebildschirm, wird dieses Passwort eingegeben. Es liegt verschlüsselt nur auf {name}.
+        Windows-Passwort oder PIN
+        Speichern
+        Ausschalten
+        Automatisches Entsperren ist an
+        Automatisches Entsperren ist aus
+        Automatisches Entsperren konnte nicht eingestellt werden
         """),
         ("fr", """
         TailRemote · Local
@@ -676,6 +739,15 @@ extension AppLanguage {
         Commande d’extinction envoyée
         Échec de la commande d’alimentation
         Annuler
+        Déverrouillage auto…
+        Déverrouillage auto
+        Si une connexion à {name} arrive sur l’écran de verrouillage ou de connexion, ce mot de passe est saisi pour vous. Il est chiffré et stocké sur {name} uniquement.
+        Mot de passe ou code PIN Windows
+        Enregistrer
+        Désactiver
+        Déverrouillage auto activé
+        Déverrouillage auto désactivé
+        Impossible de régler le déverrouillage auto
         """),
         ("es", """
         TailRemote · Local
@@ -756,6 +828,15 @@ extension AppLanguage {
         Orden de apagado enviada
         Error en la orden de energía
         Cancelar
+        Desbloqueo automático…
+        Desbloqueo automático
+        Si al conectar con {name} aparece la pantalla de bloqueo o de inicio de sesión, se escribe esta contraseña. Se guarda cifrada solo en {name}.
+        Contraseña o PIN de Windows
+        Guardar
+        Desactivar
+        Desbloqueo automático activado
+        Desbloqueo automático desactivado
+        No se pudo configurar el desbloqueo automático
         """),
         ("pt", """
         TailRemote · Local
@@ -836,6 +917,15 @@ extension AppLanguage {
         Comando de desligamento enviado
         Falha no comando de energia
         Cancelar
+        Desbloqueio automático…
+        Desbloqueio automático
+        Se a conexão com {name} cair na tela de bloqueio ou de login, esta senha é digitada para você. Ela fica criptografada só em {name}.
+        Senha ou PIN do Windows
+        Salvar
+        Desativar
+        Desbloqueio automático ativado
+        Desbloqueio automático desativado
+        Não foi possível configurar o desbloqueio automático
         """),
     ]
 }
