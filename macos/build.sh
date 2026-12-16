@@ -101,6 +101,11 @@ fi
 # Otherwise: first "Developer ID Application", then the "Apple Development" certificate whose
 # name ends in "(PREFERRED_SIGN_CERT_ID)". Never fall back to ad-hoc silently: an ad-hoc
 # signature changes on every build and drops TCC grants.
+# Machine-specific preference lives in macos/signing.local (gitignored), e.g. PREFERRED_SIGN_CERT_ID=ABCDE12345
+if [[ -z "${PREFERRED_SIGN_CERT_ID:-}" && -f signing.local ]]; then
+    # shellcheck source=/dev/null
+    source signing.local
+fi
 preferred_cert_id=${PREFERRED_SIGN_CERT_ID:-}
 if [[ -n "${SIGN_IDENTITY:-}" ]]; then
     identity=$SIGN_IDENTITY
@@ -115,7 +120,7 @@ else
     if [[ -z "$identity" ]]; then
         {
             echo "error: no Developer ID Application or Apple Development (...($preferred_cert_id)) identity in the keychain."
-            echo "Set SIGN_IDENTITY (or PREFERRED_SIGN_CERT_ID) to one of:"
+            echo "Set SIGN_IDENTITY, or PREFERRED_SIGN_CERT_ID (env or macos/signing.local), to one of:"
             printf '%s\n' "$identities"
             echo "or SIGN_IDENTITY=- to sign ad-hoc on purpose."
         } >&2
