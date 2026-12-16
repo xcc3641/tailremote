@@ -303,6 +303,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         menu.addItem(.separator())
         menu.addItem(withTitle: AppLanguage.t("menu.open"), action: #selector(openMainWindow), keyEquivalent: ",").target = self
+        menu.addItem(makeViewerBrowserItem())
         if host.networkError != nil {
             menu.addItem(withTitle: AppLanguage.t("menu.connectTailscale"), action: #selector(connectAgain), keyEquivalent: "").target = self
         }
@@ -324,6 +325,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         menu.addItem(.separator())
         menu.addItem(withTitle: AppLanguage.t("menu.quit"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+    }
+
+    private func makeViewerBrowserItem() -> NSMenuItem {
+        let chosen = UserDefaults.standard.string(forKey: Self.viewerBrowserDefaultsKey)
+        let submenu = NSMenu()
+        let auto = NSMenuItem(title: AppLanguage.t("menu.openWithAuto"), action: #selector(chooseViewerBrowser(_:)), keyEquivalent: "")
+        auto.target = self
+        auto.state = chosen == nil ? .on : .off
+        submenu.addItem(auto)
+        for bundleID in Self.chromiumAppModeBundleIDs {
+            guard let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { continue }
+            let item = NSMenuItem(title: appURL.deletingPathExtension().lastPathComponent,
+                                  action: #selector(chooseViewerBrowser(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = bundleID
+            item.state = chosen == bundleID ? .on : .off
+            submenu.addItem(item)
+        }
+        let item = NSMenuItem(title: AppLanguage.t("menu.openWith"), action: nil, keyEquivalent: "")
+        item.submenu = submenu
+        return item
+    }
+
+    @objc private func chooseViewerBrowser(_ sender: NSMenuItem) {
+        UserDefaults.standard.set(sender.representedObject as? String, forKey: Self.viewerBrowserDefaultsKey)
     }
 
     @objc private func checkForUpdates() {
@@ -377,15 +403,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         "com.google.Chrome.beta",
         "com.google.Chrome.canary",
         "com.microsoft.edgemac",
-        "com.brave.Browser"
+        "com.brave.Browser",
+        "com.citrolabs.ego.lite"
     ]
+
+    nonisolated static let viewerBrowserDefaultsKey = "ViewerBrowserBundleID"
 
     nonisolated static func resolveViewerAppModeTarget(
         for url: URL,
         appURLForBundleID: (String) -> URL? = { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) },
         defaultAppURL: (URL) -> URL? = { NSWorkspace.shared.urlForApplication(toOpen: $0) },
-        bundleIDForAppURL: (URL) -> String? = { Bundle(url: $0)?.bundleIdentifier }
+        bundleIDForAppURL: (URL) -> String? = { Bundle(url: $0)?.bundleIdentifier },
+        chosenBundleID: String? = UserDefaults.standard.string(forKey: viewerBrowserDefaultsKey)
     ) -> (appURL: URL, bundleID: String)? {
+        // 0. A browser picked in the menu wins while it is still installed.
+        if let chosenBundleID, let chosenURL = appURLForBundleID(chosenBundleID) {
+            return (chosenURL, chosenBundleID)
+        }
         let defaultTarget: (appURL: URL, bundleID: String)? = {
             guard let appURL = defaultAppURL(url),
                   let bundleID = bundleIDForAppURL(appURL) else { return nil }

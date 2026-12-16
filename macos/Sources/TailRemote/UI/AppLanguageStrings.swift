@@ -123,6 +123,8 @@ extension AppLanguage {
     devices.autoUnlockOn
     devices.autoUnlockOff
     devices.autoUnlockFailed
+    menu.openWith
+    menu.openWithAuto
     """
 
     private static let rawTables: [(String, String)] = [
@@ -214,6 +216,8 @@ extension AppLanguage {
         Auto unlock is on
         Auto unlock is off
         Could not set auto unlock
+        Open Desktops With
+        Automatic
         """),
         ("zh-Hans", """
         TailRemote · 仅本地
@@ -303,6 +307,8 @@ extension AppLanguage {
         自动解锁已开启
         自动解锁已关闭
         自动解锁设置失败
+        打开远程桌面的浏览器
+        自动
         """),
         ("zh-Hant", """
         TailRemote · 僅本機
@@ -392,6 +398,8 @@ extension AppLanguage {
         自動解鎖已開啟
         自動解鎖已關閉
         自動解鎖設定失敗
+        開啟遠端桌面的瀏覽器
+        自動
         """),
         ("ja", """
         TailRemote · ローカル
@@ -481,6 +489,8 @@ extension AppLanguage {
         自動ロック解除をオンにしました
         自動ロック解除をオフにしました
         自動ロック解除を設定できませんでした
+        リモートデスクトップを開くブラウザ
+        自動
         """),
         ("ko", """
         TailRemote · 로컬
@@ -570,6 +580,8 @@ extension AppLanguage {
         자동 잠금 해제를 켰습니다
         자동 잠금 해제를 껐습니다
         자동 잠금 해제를 설정하지 못했습니다
+        원격 데스크톱을 열 브라우저
+        자동
         """),
         ("de", """
         TailRemote · Lokal
@@ -659,6 +671,8 @@ extension AppLanguage {
         Automatisches Entsperren ist an
         Automatisches Entsperren ist aus
         Automatisches Entsperren konnte nicht eingestellt werden
+        Desktops öffnen mit
+        Automatisch
         """),
         ("fr", """
         TailRemote · Local
@@ -748,6 +762,8 @@ extension AppLanguage {
         Déverrouillage auto activé
         Déverrouillage auto désactivé
         Impossible de régler le déverrouillage auto
+        Ouvrir les bureaux avec
+        Automatique
         """),
         ("es", """
         TailRemote · Local
@@ -837,6 +853,8 @@ extension AppLanguage {
         Desbloqueo automático activado
         Desbloqueo automático desactivado
         No se pudo configurar el desbloqueo automático
+        Abrir escritorios con
+        Automático
         """),
         ("pt", """
         TailRemote · Local
@@ -926,6 +944,8 @@ extension AppLanguage {
         Desbloqueio automático ativado
         Desbloqueio automático desativado
         Não foi possível configurar o desbloqueio automático
+        Abrir desktops com
+        Automático
         """),
     ]
 }
