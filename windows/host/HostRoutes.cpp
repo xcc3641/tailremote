@@ -266,6 +266,7 @@ void registerCommonRoutes(http::Server& srv, bool isDirect, const bool& test,
             if (!d.encoder.empty()) item.set("encoder", d.encoder);
             if (!d.capture.empty()) item.set("capture", d.capture);
             if (!d.colorConvert.empty()) item.set("colorConvert", d.colorConvert);
+            if (!d.audio.empty()) item.set("audio", d.audio);
             if (!active.direct) {
                 for (const auto& peer : net.peers) {
                     if (std::find(peer.ips.begin(), peer.ips.end(), active.owner) != peer.ips.end()) {

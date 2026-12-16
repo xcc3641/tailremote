@@ -7,6 +7,7 @@
 #include <timeapi.h>
 #include <algorithm>
 #include <cctype>
+#include <cstdio>
 #include <string_view>
 
 namespace tv {
@@ -276,7 +277,8 @@ void Session::syncAudioLocked(bool wantAudio) {
         if (!loopback_.running()) {
             loopback_.start([this](const uint8_t* opusData, size_t len, uint32_t rtpTs48k) {
                 if (!transport_ || !opusData || len == 0) return;
-                tailrtc_send_audio_packet(transport_, opusData, len, rtpTs48k);
+                if (tailrtc_send_audio_packet(transport_, opusData, len, rtpTs48k) != 0)
+                    audioSendFail_.fetch_add(1, std::memory_order_relaxed);
             });
         }
     } else if (loopback_.running()) {
@@ -366,6 +368,7 @@ bool Session::answer(const std::string& offer, const std::string& ip, bool audio
                                                  fitPolicy_.maxWidth, fitPolicy_.maxHeight);
         startBitrate_ = std::clamp(int(double(fitted.width) * double(fitted.height) * fps_ * 0.06), 1500000, 16000000);
         startVideoLocked(encCodec, h264Profile, fitPolicy_);
+        audioNegotiated_.store((audio ? 1 : 0) | (st.audio_enabled ? 2 : 0));
         syncAudioLocked(audio && st.audio_enabled != 0);
     } else {
         const std::string newUfrag = extractSdpAttr(offer, "a=ice-ufrag:");
@@ -383,6 +386,7 @@ bool Session::answer(const std::string& offer, const std::string& ip, bool audio
         }
         tailrtc_stats_t st{};
         tailrtc_get_stats(transport_, &st);
+        audioNegotiated_.store((audio ? 1 : 0) | (st.audio_enabled ? 2 : 0));
         syncAudioLocked(audio && st.audio_enabled != 0);
     }
 
@@ -504,6 +508,31 @@ bool Session::expired() const {
                                       st.rtcp_rr_received, signals, st.frames_sent);
 }
 
+std::string Session::audioDiagnostics() const {
+    const int neg = audioNegotiated_.load();
+    if (neg < 0) return {};
+    if (!(neg & 1)) return "off";
+    if (!(neg & 2)) return "sdp-disabled";
+    static constexpr const char* kStages[] = {"stopped", "opening", "capturing", "open-failed"};
+    const auto a = loopback_.stats();
+    uint64_t sent = 0;
+    if (transport_) {
+        tailrtc_stats_t st{};
+        tailrtc_get_stats(transport_, &st);
+        sent = st.audio_packets_sent;
+    }
+    std::string out = std::string(kStages[std::clamp(a.stage, 0, 3)]) +
+        " wasapi=" + std::to_string(a.packets) + " silent=" + std::to_string(a.silent) +
+        " opus=" + std::to_string(a.frames) + " sent=" + std::to_string(sent) +
+        " fail=" + std::to_string(audioSendFail_.load());
+    if (a.errOp) {
+        char hr[16];
+        std::snprintf(hr, sizeof(hr), "0x%08lX", static_cast<unsigned long>(a.errHr));
+        out += std::string(" err=") + a.errOp + ":" + hr;
+    }
+    return out;
+}
+
 SessionDiag Session::diagnostics() const {
     SessionDiag d;
     if (closed_.load(std::memory_order_acquire)) {
@@ -530,6 +559,7 @@ SessionDiag Session::diagnostics() const {
         d.iceState = "new";
     }
     d.connectedAtMs = connectedAtMs_.load(std::memory_order_relaxed);
+    d.audio = audioDiagnostics();
     std::lock_guard lock(stats->mutex);
     d.encoder = stats->backend;
     d.capture = stats->capture;

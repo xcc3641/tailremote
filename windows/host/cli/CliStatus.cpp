@@ -214,6 +214,7 @@ int emitStatus(const JsonDoc& statusDoc, bool includePeers) {
             const std::string codec = sess.str("codec");
             const std::string capture = sess.str("capture");
             const std::string colorConvert = sess.str("colorConvert");
+            const std::string audio = sess.str("audio");
             const std::string networkPath = sess.str("networkPath");
             const bool isDirect = sess.boolean("direct", false);
             const std::string connState = sess.str("connectionState");
@@ -252,6 +253,9 @@ int emitStatus(const JsonDoc& statusDoc, bool includePeers) {
             }
             if (hasFrames) {
                 meta.push_back("frames=" + std::to_string(framesEncoded));
+            }
+            if (!audio.empty()) {
+                meta.push_back("audio=" + audio);
             }
 
             if (!meta.empty()) {
