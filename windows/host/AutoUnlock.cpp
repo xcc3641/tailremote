@@ -2,6 +2,7 @@
 #include <windows.h>
 #include <dpapi.h>
 #include <tlhelp32.h>
+#include <wtsapi32.h>
 #include <vector>
 
 namespace tv {
@@ -94,15 +95,17 @@ std::wstring loadAutoUnlockSecret() {
 }
 
 bool lockScreenShowing() {
-    HDESK input = OpenInputDesktop(0, FALSE, DESKTOP_READOBJECTS);
-    if (!input) return false;
-    wchar_t name[64]{};
-    DWORD needed = 0;
-    const bool got = GetUserObjectInformationW(input, UOI_NAME, name, sizeof(name), &needed) != FALSE;
-    CloseDesktop(input);
-    if (!got || _wcsicmp(name, L"Winlogon") != 0) return false;
+    // The Windows 11 lock curtain stays on the Default desktop, so ask the session for its lock state.
     DWORD session = 0;
     if (!ProcessIdToSessionId(GetCurrentProcessId(), &session)) return false;
+    WTSINFOEXW* info = nullptr;
+    DWORD bytes = 0;
+    if (!WTSQuerySessionInformationW(WTS_CURRENT_SERVER_HANDLE, session, WTSSessionInfoEx,
+                                     reinterpret_cast<LPWSTR*>(&info), &bytes) || !info)
+        return false;
+    const bool locked = info->Level == 1 && info->Data.WTSInfoExLevel1.SessionFlags == WTS_SESSIONSTATE_LOCK;
+    WTSFreeMemory(info);
+    if (!locked) return false;
     // A UAC prompt also lives on Winlogon: never type a password into it.
     return processRunningInSession(L"LogonUI.exe", session) && !processRunningInSession(L"consent.exe", session);
 }
