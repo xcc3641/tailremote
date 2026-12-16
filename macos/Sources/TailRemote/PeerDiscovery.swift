@@ -11,6 +11,8 @@ struct DesktopPeer: Sendable, Equatable {
     let url: URL?
     let lan: [LANInterface]
     let lastSeen: Date?
+    /// The host accepts POST /api/power (restart / shut down).
+    let canPower: Bool
 
     var primaryLAN: LANInterface? { lan.first }
     var canWake: Bool { !lan.isEmpty }
@@ -25,7 +27,8 @@ struct DesktopPeer: Sendable, Equatable {
         deviceType: String? = nil,
         url: URL? = nil,
         lan: [LANInterface] = [],
-        lastSeen: Date? = nil
+        lastSeen: Date? = nil,
+        canPower: Bool = false
     ) {
         self.id = id
         self.name = name
@@ -37,6 +40,7 @@ struct DesktopPeer: Sendable, Equatable {
         self.url = url
         self.lan = lan
         self.lastSeen = lastSeen
+        self.canPower = canPower
     }
 }
 
@@ -77,6 +81,22 @@ enum PeerDiscovery {
         }
     }
 
+    /// Asks a peer host to restart or shut down (POST /api/power). Throws the host's error message.
+    static func requestPower(url: URL, action: String) async throws {
+        var request = URLRequest(url: url.appendingPathComponent("api/power"),
+                                 cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 5)
+        request.httpMethod = "POST"
+        request.setValue(url.absoluteString, forHTTPHeaderField: "Origin")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONSerialization.data(withJSONObject: ["action": action])
+        let (data, response) = try await directSession.data(for: request)
+        let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard code == 200 else {
+            let message = (try? JSONObject.decode(data))?["error"] as? String
+            throw PlatformError(message ?? "Host returned HTTP \(code).", status: code)
+        }
+    }
+
     private static func sortedPeers(_ peers: [DesktopPeer]) -> [DesktopPeer] {
         peers.insertionSorted {
             if $0.available != $1.available { return $0.available }
@@ -99,7 +119,8 @@ enum PeerDiscovery {
         return DesktopPeer(id: node.ID, name: name, available: true,
                            latencyMs: latencyMs, networkPath: node.activeNetworkPath,
                            viewing: viewing, deviceType: deviceType, url: url,
-                           lan: lan.isEmpty ? (cached?.lan ?? []) : lan)
+                           lan: lan.isEmpty ? (cached?.lan ?? []) : lan,
+                           canPower: JSONObject.bool(dict, "power") ?? false)
     }
 
     static func parseRFC3339(_ raw: String?) -> Date? {
@@ -175,7 +196,7 @@ enum PeerDiscovery {
             return DesktopPeer(id: peer.id, name: peer.name, available: true,
                                latencyMs: peer.latencyMs, networkPath: node.activeNetworkPath ?? peer.networkPath,
                                viewing: peer.viewing, deviceType: peer.deviceType, url: peer.url ?? node.url,
-                               lan: peer.lan)
+                               lan: peer.lan, canPower: peer.canPower)
         })
         WakeOnLAN.cacheOnlinePeers(finalPeers, to: wolCacheURL)
         return finalPeers
@@ -211,7 +232,7 @@ enum PeerDiscovery {
                                         peer = DesktopPeer(id: peer.id, name: peer.name, available: true,
                                                            latencyMs: ms, networkPath: peer.networkPath,
                                                            viewing: peer.viewing, deviceType: peer.deviceType,
-                                                           url: peer.url, lan: peer.lan)
+                                                           url: peer.url, lan: peer.lan, canPower: peer.canPower)
                                     }
                                 }
                                 return peer

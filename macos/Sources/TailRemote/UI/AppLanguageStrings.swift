@@ -103,6 +103,17 @@ extension AppLanguage {
     time.minAgo
     time.hourAgo
     time.dayAgo
+    devices.more
+    devices.restart
+    devices.shutdown
+    devices.restartTitle
+    devices.shutdownTitle
+    devices.restartConfirm
+    devices.shutdownConfirm
+    devices.restartSent
+    devices.shutdownSent
+    devices.powerFailed
+    devices.cancel
     """
 
     private static let rawTables: [(String, String)] = [
@@ -174,6 +185,17 @@ extension AppLanguage {
         {n}m ago
         {n}h ago
         {n}d ago
+        More
+        Restart
+        Shut Down
+        Restart remote computer
+        Shut down remote computer
+        Make sure all work is saved. Restart {name}?
+        Make sure all work is saved. Shut down {name}?
+        Restart command sent
+        Shutdown command sent
+        Power command failed
+        Cancel
         """),
         ("zh-Hans", """
         TailRemote · 仅本地
@@ -243,6 +265,17 @@ extension AppLanguage {
         {n} 分钟前
         {n} 小时前
         {n} 天前
+        更多
+        重启
+        关机
+        重启被控端
+        被控端关机
+        请确保已保存所有工作，确定重启 {name} 吗？
+        请确保已保存所有工作，确定关闭 {name} 吗？
+        重启指令已发送
+        关机指令已发送
+        电源操作失败
+        取消
         """),
         ("zh-Hant", """
         TailRemote · 僅本機
@@ -312,6 +345,17 @@ extension AppLanguage {
         {n} 分鐘前
         {n} 小時前
         {n} 天前
+        更多
+        重新啟動
+        關機
+        重新啟動被控端
+        被控端關機
+        請確保已儲存所有工作，確定重新啟動 {name} 嗎？
+        請確保已儲存所有工作，確定關閉 {name} 嗎？
+        重新啟動指令已傳送
+        關機指令已傳送
+        電源操作失敗
+        取消
         """),
         ("ja", """
         TailRemote · ローカル
@@ -381,6 +425,17 @@ extension AppLanguage {
         {n}分前
         {n}時間前
         {n}日前
+        その他
+        再起動
+        シャットダウン
+        リモートPCを再起動
+        リモートPCをシャットダウン
+        すべての作業を保存したことを確認してください。{name} を再起動しますか？
+        すべての作業を保存したことを確認してください。{name} をシャットダウンしますか？
+        再起動コマンドを送信しました
+        シャットダウンコマンドを送信しました
+        電源操作に失敗しました
+        キャンセル
         """),
         ("ko", """
         TailRemote · 로컬
@@ -450,6 +505,17 @@ extension AppLanguage {
         {n}분 전
         {n}시간 전
         {n}일 전
+        더 보기
+        다시 시작
+        시스템 종료
+        원격 컴퓨터 다시 시작
+        원격 컴퓨터 종료
+        모든 작업을 저장했는지 확인하세요. {name}을(를) 다시 시작할까요?
+        모든 작업을 저장했는지 확인하세요. {name}을(를) 종료할까요?
+        다시 시작 명령을 보냈습니다
+        종료 명령을 보냈습니다
+        전원 명령 실패
+        취소
         """),
         ("de", """
         TailRemote · Lokal
@@ -519,6 +585,17 @@ extension AppLanguage {
         vor {n} Min.
         vor {n} Std.
         vor {n} T.
+        Mehr
+        Neustart
+        Ausschalten
+        Entfernten Computer neu starten
+        Entfernten Computer ausschalten
+        Stelle sicher, dass alles gespeichert ist. {name} neu starten?
+        Stelle sicher, dass alles gespeichert ist. {name} ausschalten?
+        Neustart-Befehl gesendet
+        Ausschalt-Befehl gesendet
+        Energiebefehl fehlgeschlagen
+        Abbrechen
         """),
         ("fr", """
         TailRemote · Local
@@ -588,6 +665,17 @@ extension AppLanguage {
         il y a {n} min
         il y a {n} h
         il y a {n} j
+        Plus
+        Redémarrer
+        Éteindre
+        Redémarrer l’ordinateur distant
+        Éteindre l’ordinateur distant
+        Assurez-vous d’avoir tout enregistré. Redémarrer {name} ?
+        Assurez-vous d’avoir tout enregistré. Éteindre {name} ?
+        Commande de redémarrage envoyée
+        Commande d’extinction envoyée
+        Échec de la commande d’alimentation
+        Annuler
         """),
         ("es", """
         TailRemote · Local
@@ -657,6 +745,17 @@ extension AppLanguage {
         hace {n} min
         hace {n} h
         hace {n} d
+        Más
+        Reiniciar
+        Apagar
+        Reiniciar el equipo remoto
+        Apagar el equipo remoto
+        Asegúrate de haber guardado todo. ¿Reiniciar {name}?
+        Asegúrate de haber guardado todo. ¿Apagar {name}?
+        Orden de reinicio enviada
+        Orden de apagado enviada
+        Error en la orden de energía
+        Cancelar
         """),
         ("pt", """
         TailRemote · Local
@@ -726,6 +825,17 @@ extension AppLanguage {
         há {n} min
         há {n} h
         há {n} d
+        Mais
+        Reiniciar
+        Desligar
+        Reiniciar o computador remoto
+        Desligar o computador remoto
+        Verifique se tudo foi salvo. Reiniciar {name}?
+        Verifique se tudo foi salvo. Desligar {name}?
+        Comando de reinício enviado
+        Comando de desligamento enviado
+        Falha no comando de energia
+        Cancelar
         """),
     ]
 }

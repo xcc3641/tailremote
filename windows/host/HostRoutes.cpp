@@ -197,6 +197,8 @@ void registerCommonRoutes(http::Server& srv, bool isDirect, const bool& test,
                   .set("name", deviceName())
                   .set("deviceType", deviceType())
                   .set("viewing", viewing);
+        // Tells TailRemote apps on the tailnet that this host accepts /api/power.
+        if (!isDirect) doc.root().set("power", true);
         if (!isDirect) {
             writeLanList(doc.root().addArr("lan"), wol::activeLanInterfaces());
         }
@@ -399,6 +401,17 @@ void registerCommonRoutes(http::Server& srv, bool isDirect, const bool& test,
         }
         auto out = MutJsonDoc::object();
         out.root().set("ok", true).set("mac", *mac).set("via", deviceName()).set("relayed", false);
+        reply(res, out);
+    });
+    srv.Post("/api/power", [isDirect](const Req& r, Res& res) {
+        if (isDirect) return replyError(res, "Tailnet access required.", 403);
+        auto bodyDoc = parseBody(r.body);
+        if (!bodyDoc || !bodyDoc.root().isObject()) return replyError(res, "Invalid JSON body.", 400);
+        const std::string action = bodyDoc.root().str("action");
+        if (action != "restart" && action != "shutdown") return replyError(res, "Unknown power action.", 400);
+        if (!requestSystemPower(action == "restart")) return replyError(res, "Windows refused the power request.", 500);
+        auto out = MutJsonDoc::object();
+        out.root().set("ok", true);
         reply(res, out);
     });
     srv.Post("/api/update/check", [&, isDirect](const Req& r, Res& res) {
