@@ -1,10 +1,11 @@
 // View-only mode: one switch every outbound write path (input-sender, uploads, clipboard) checks.
+// Remembered per host (localStorage is per origin), so reopening a viewer keeps the last choice.
 const STORAGE_KEY = 'tailremote.viewOnly';
 const listeners = new Set();
 
 function readStored() {
   try {
-    return globalThis.sessionStorage?.getItem(STORAGE_KEY) === '1';
+    return globalThis.localStorage?.getItem(STORAGE_KEY) === '1';
   } catch {
     return false;
   }
@@ -21,8 +22,8 @@ export function setViewOnly(next) {
   if (next === enabled) return;
   enabled = next;
   try {
-    if (next) globalThis.sessionStorage?.setItem(STORAGE_KEY, '1');
-    else globalThis.sessionStorage?.removeItem(STORAGE_KEY);
+    if (next) globalThis.localStorage?.setItem(STORAGE_KEY, '1');
+    else globalThis.localStorage?.removeItem(STORAGE_KEY);
   } catch {}
   for (const fn of listeners) fn(enabled);
 }
