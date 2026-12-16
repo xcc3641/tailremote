@@ -1,6 +1,7 @@
 import { t } from './i18n.js';
 import { installClipboard } from './transfer-clipboard.js';
 import { createTransferQueue } from './transfer-queue.js';
+import { isViewOnly } from './view-only.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -370,7 +371,15 @@ export function installTransfer({ stage, zoom, getCurrent, getDisplay, getHostNa
     });
   }
 
+  // View-only: still swallow file drops (so the browser does not navigate away) but upload nothing.
+  const refuseDrag = (e) => {
+    if (!isViewOnly() || !hasFiles(e)) return false;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'none';
+    return true;
+  };
   window.addEventListener('dragenter', (e) => {
+    if (refuseDrag(e)) return;
     if (!hasFiles(e) || !getCurrent()) return;
     e.preventDefault();
     dragDepth++;
@@ -382,6 +391,7 @@ export function installTransfer({ stage, zoom, getCurrent, getDisplay, getHostNa
     scheduleDropProbe(e.clientX, e.clientY);
   });
   window.addEventListener('dragover', (e) => {
+    if (refuseDrag(e)) return;
     if (!hasFiles(e) || !getCurrent()) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'copy';
@@ -436,6 +446,11 @@ export function installTransfer({ stage, zoom, getCurrent, getDisplay, getHostNa
   }
 
   window.addEventListener('drop', async (e) => {
+    if (refuseDrag(e)) {
+      clearDragVisuals();
+      showTransferToast(t('viewOnly.blocked'), { autoHideMs: 3000 });
+      return;
+    }
     if (!hasFiles(e) || !getCurrent()) return;
     e.preventDefault();
     // Synchronously snapshot DataTransfer entries/files and drop coordinates before any await.

@@ -1,6 +1,7 @@
 import { api } from './api.js';
 import { localizeError, localizeUnexpectedResponse, t } from './i18n.js';
 import { formatBytes, uploadPastedFiles } from './transfer-queue.js';
+import { isViewOnly } from './view-only.js';
 
 export function installClipboard({ getCurrent, getHostName, showTransferToast, hideTransferToast }) {
   let lastLocalSig = null;
@@ -224,6 +225,7 @@ export function installClipboard({ getCurrent, getHostName, showTransferToast, h
   }
 
   async function commitDroppedFiles(files, autoPaste, stageInteractionSeq) {
+    if (isViewOnly()) return false;
     const payload = { files };
     const commitSess = activeSessionKey();
     const sameSession = Boolean(
@@ -262,6 +264,7 @@ export function installClipboard({ getCurrent, getHostName, showTransferToast, h
   }
 
   async function syncClipboardBeforePaste(pastedPayload) {
+    if (isViewOnly()) return false;
     const sessKey = activeSessionKey();
     if (!sessKey) return false;
     if (typeof pastedPayload?.then === 'function') {

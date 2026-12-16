@@ -22,6 +22,7 @@
     <link rel="modulepreload" href="/transfer.js" />
     <link rel="modulepreload" href="/transfer-clipboard.js" />
     <link rel="modulepreload" href="/transfer-queue.js" />
+    <link rel="modulepreload" href="/view-only.js" />
     <link rel="modulepreload" href="/zoom.js" />
     <script>
       if (location.search.includes('token=')) {
@@ -197,6 +198,13 @@
             <path d="M10.75 5.75a3.2 3.2 0 0 1 0 4.5M12.75 4a5.7 5.7 0 0 1 0 8" />
           </svg>
           <span class="btnLabel" data-i18n="toolbar.sound">Sound</span>
+        </button>
+        <button id="viewOnlyButton" aria-pressed="false">
+          <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M1.75 8S4 3.75 8 3.75 14.25 8 14.25 8 12 12.25 8 12.25 1.75 8 1.75 8Z" />
+            <circle cx="8" cy="8" r="2" />
+          </svg>
+          <span class="btnLabel" data-i18n="toolbar.viewOnly">View only</span>
         </button>
         <button id="mouseButton" class="touch-only" aria-pressed="false" aria-label="Toggle mouse buttons" data-i18n-aria="toolbar.mouseAria">
           <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

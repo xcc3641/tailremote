@@ -1,6 +1,7 @@
 import { api } from './api.js';
 import { displayModeControls, getDisplayModeVersion, viewerMatchTarget, windowsDisplayModes } from './display-mode.js';
 import { t } from './i18n.js';
+import { isViewOnly } from './view-only.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -527,7 +528,7 @@ export function installPanels({
         refreshHud();
       },
     );
-    if (getHost()?.platform === 'windows') {
+    if (getHost()?.platform === 'windows' && !isViewOnly()) {
       const cadBtn = el('button', t('panel.sendCad'), 'panelActionBtn');
       cadBtn.type = 'button';
       cadBtn.onclick = () => {

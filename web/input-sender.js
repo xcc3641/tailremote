@@ -1,3 +1,5 @@
+import { isViewOnly } from './view-only.js';
+
 const BIN_MOUSE_MOVE = 0x01;
 const BIN_MOUSE_DOWN = 0x02;
 const BIN_MOUSE_UP = 0x03;
@@ -125,6 +127,7 @@ export function inputSender(channel, mouseChannel) {
     cancelSettle();
   }
   function sendMoveRaw(target, event) {
+    if (isViewOnly()) return;
     const ux = toU16(event.x);
     const uy = toU16(event.y);
     const mods = (event.modifiers || 0) & 0xff;
@@ -190,6 +193,7 @@ export function inputSender(channel, mouseChannel) {
     unreliableSinceBarrier = false;
   }
   function sendWheel(event) {
+    if (isViewOnly()) return;
     const hasCoords = Number.isFinite(event.x) && Number.isFinite(event.y);
     const flags = (event.pixel === false ? 0 : 1) | (hasCoords ? 2 : 0);
     wheelView.setUint8(0, BIN_WHEEL);
@@ -370,6 +374,11 @@ export function inputSender(channel, mouseChannel) {
     cancelSettle();
   }
   const sender = (event) => {
+    // View-only: every control/write message (pointer, wheel, key, text, magnify, sas) is dropped here.
+    if (isViewOnly()) {
+      cancelPending();
+      return false;
+    }
     if (channel.readyState === 'open') activeSender = sender;
     if (event.type === 'pointer' && event.action === 'move') {
       const target = moveChannel(event);
