@@ -20,7 +20,7 @@ enum TailRemoteCLI {
     static func activateExistingIfRunning() {
         let myPID = ProcessInfo.processInfo.processIdentifier
         let existing = NSRunningApplication
-            .runningApplications(withBundleIdentifier: "com.reddawn.tailremote")
+            .runningApplications(withBundleIdentifier: AppIdentity.bundleIdentifier)
             .contains { $0.processIdentifier != myPID }
         guard existing else { return }
         let appURL = resolveAppBundleURL()
@@ -128,7 +128,7 @@ enum TailRemoteCLI {
     }
 
     private static func runStop() -> Int32 {
-        let running = NSRunningApplication.runningApplications(withBundleIdentifier: "com.reddawn.tailremote")
+        let running = NSRunningApplication.runningApplications(withBundleIdentifier: AppIdentity.bundleIdentifier)
         let myPID = ProcessInfo.processInfo.processIdentifier
         var stopped = 0
         for app in running where app.processIdentifier != myPID {

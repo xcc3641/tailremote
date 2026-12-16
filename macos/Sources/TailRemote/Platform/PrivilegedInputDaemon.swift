@@ -7,7 +7,7 @@ import ServiceManagement
 /// Manages the embedded SMAppService LaunchDaemon used to inject HID events on the macOS Lock Screen.
 @MainActor
 enum PrivilegedDaemonService {
-    static let plistName = "com.reddawn.tailremote.daemon.plist"
+    static let plistName = AppIdentity.daemonPlistName
     nonisolated static let socketDirectory = "/var/run/tailremote"
     nonisolated static let socketPath = "/var/run/tailremote/input.sock"
 
@@ -322,8 +322,8 @@ enum PrivilegedInputDaemon {
         chmod(path, 0o666)
         NSLog("TailRemote daemon: listening on %@", path)
 
-        let acceptQueue = DispatchQueue(label: "com.reddawn.tailremote.daemon.accept", qos: .userInteractive)
-        let clientQueue = DispatchQueue(label: "com.reddawn.tailremote.daemon.client", qos: .userInteractive, attributes: .concurrent)
+        let acceptQueue = DispatchQueue(label: AppIdentity.daemonLabel + ".accept", qos: .userInteractive)
+        let clientQueue = DispatchQueue(label: AppIdentity.daemonLabel + ".client", qos: .userInteractive, attributes: .concurrent)
         acceptQueue.async {
             while true {
                 let clientFD = Darwin.accept(serverFD, nil, nil)
