@@ -204,7 +204,9 @@ void Session::onDataChannelMessageCb(void* ud, const uint8_t* data, size_t len) 
 
 void Session::startAutoUnlock() {
     if (autoUnlockStarted_.exchange(true)) return;
-    if (!autoUnlockAvailable() || !autoUnlockConfigured() || autoUnlockSuspended()) return;
+    if (!autoUnlockAvailable() || !autoUnlockConfigured()) return noteAutoUnlockStage("not-configured");
+    if (autoUnlockSuspended()) return noteAutoUnlockStage("suspended");
+    noteAutoUnlockStage("triggered");
     autoUnlockThread_ = std::thread([this] { runAutoUnlock(); });
 }
 
@@ -219,9 +221,11 @@ void Session::runAutoUnlock() {
                        R"(","code":")" + code + R"("})");
     };
     auto tap = [&](const char* code) { key(code, true); key(code, false); };
-    if (!wait(800) || !lockScreenShowing()) return;
+    if (!wait(800)) return;
+    if (!lockScreenShowing()) return noteAutoUnlockStage("not-locked");
     std::wstring secret = loadAutoUnlockSecret();
-    if (secret.empty()) return;
+    if (secret.empty()) return noteAutoUnlockStage("no-secret");
+    noteAutoUnlockStage("typing");
     sendMessage(R"({"type":"auto-unlock","state":"typing"})");
     input_.release();
     tap("ControlLeft");  // raises the lock-screen curtain without typing a character
@@ -237,6 +241,7 @@ void Session::runAutoUnlock() {
         unlocked = !lockScreenShowing();
     }
     if (!unlocked) noteAutoUnlockFailed();
+    noteAutoUnlockStage(unlocked ? "done" : "failed");
     sendMessage(unlocked ? R"({"type":"auto-unlock","state":"done"})" : R"({"type":"auto-unlock","state":"failed"})");
 }
 

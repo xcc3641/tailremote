@@ -11,6 +11,7 @@ constexpr wchar_t kKey[] = L"SOFTWARE\\TailRemote";
 constexpr wchar_t kValue[] = L"AutoUnlockSecret";
 constexpr char kEntropy[] = "TailRemote.AutoUnlock.v1";
 std::atomic_bool gSuspended{false};
+std::atomic<const char*> gStage{"idle"};
 
 DATA_BLOB entropyBlob() {
     return DATA_BLOB{static_cast<DWORD>(sizeof(kEntropy) - 1),
@@ -50,6 +51,8 @@ bool autoUnlockConfigured() {
 
 bool autoUnlockSuspended() { return gSuspended.load(); }
 void noteAutoUnlockFailed() { gSuspended.store(true); }
+void noteAutoUnlockStage(const char* stage) { gStage.store(stage); }
+const char* autoUnlockStage() { return gStage.load(); }
 
 bool setAutoUnlockSecret(std::string_view utf8) {
     if (!autoUnlockAvailable()) return false;
