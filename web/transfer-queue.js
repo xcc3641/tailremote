@@ -1,5 +1,6 @@
 import { api } from './api.js';
 import { localizeError, t } from './i18n.js';
+import { isViewOnly } from './view-only.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -36,6 +37,10 @@ function makeTransferId() {
 
 function sendUploadXhr({ file, isDir = false, name = '', relPath, destination, destPath = '', transferId, onProgress, onRegister }) {
   return new Promise((resolve, reject) => {
+    if (isViewOnly()) {
+      reject(new Error(t('viewOnly.blocked')));
+      return;
+    }
     const xhr = new XMLHttpRequest();
     if (onRegister) onRegister(xhr);
     xhr.open('POST', '/api/files/upload');

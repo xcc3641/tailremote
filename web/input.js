@@ -1,5 +1,6 @@
 import { setReliableChannelCloseHandler } from './input-sender.js';
 import { installTouchInput } from './input-touch.js';
+import { isViewOnly } from './view-only.js';
 
 export { inputSender } from './input-sender.js';
 
@@ -383,7 +384,8 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
   );
 
   function hardwareKey(event) {
-    if (!event.code || event.code === 'Unidentified') return;
+    // View-only: leave keys to the browser; nothing is forwarded to the host.
+    if (isViewOnly() || !event.code || event.code === 'Unidentified') return;
     const down = event.type === 'keydown';
     if (down && getHost?.()?.platform === 'windows' &&
         event.ctrlKey && event.altKey && !event.metaKey &&

@@ -1,3 +1,5 @@
+import { isViewOnly } from './view-only.js';
+
 const clamp = (n) => Math.max(0, Math.min(1, n));
 
 export function trackpadGain(frameWidth, stepPx) {
@@ -80,7 +82,7 @@ export function installTouchInput({
   function renderCursor() {
     if (!touchCursor) return;
     const { frame, viewport } = zoom;
-    const visible = Boolean(touchViewer && !hardwarePointer && mode() !== 'direct' && frame && viewport);
+    const visible = Boolean(touchViewer && !hardwarePointer && !isViewOnly() && mode() !== 'direct' && frame && viewport);
     touchCursor.hidden = !visible;
     if (!visible) {
       mouseDock?.classList.remove('cursor-under');
@@ -218,7 +220,8 @@ export function installTouchInput({
       const direct = mode() === 'direct' && !state.buttons;
       if (document.activeElement !== softKeyboard) stage.focus({ preventScroll: true });
       gesture = { count, last: p, start: p, direct, moved: false, drag: false };
-      if (count >= 3) {
+      // View-only: one-finger drag pans the zoomed picture locally instead of driving the host cursor.
+      if (count >= 3 || (count === 1 && isViewOnly())) {
         gesture.kind = 'pan';
       } else if (count === 2) {
         gesture.kind = 'pair';
@@ -271,6 +274,8 @@ export function installTouchInput({
           if (!g.direct) {
             clampCursorToViewport();
           }
+        } else if (isViewOnly()) {
+          zoom.panBy(dx, dy);
         } else if (g.target) {
           send({ type: 'wheel', ...state.pos, dx: -dx, dy: -dy, modifiers: modifiers() });
         }
@@ -312,6 +317,7 @@ export function installTouchInput({
         }
       } else if (
         !gesture.moved &&
+        !isViewOnly() &&
         (gesture.count === 1 || gesture.target)
       ) {
         const button = gesture.count === 2 ? 2 : 0;

@@ -616,6 +616,25 @@ body.view-mode {
   background: rgba(59, 130, 246, 0.28);
   color: #93c5fd;
 }
+#toolbar #viewOnlyButton[aria-pressed='true'] {
+  background: rgba(245, 158, 11, 0.24);
+  color: #fcd34d;
+}
+/* View-only: collapse every input affordance; viewing controls stay. */
+body.view-only #mouseButton,
+body.view-only #keyboardButton,
+body.view-only #mouseDock,
+body.view-only #dockKeyboard,
+body.view-only #keyBar,
+body.view-only #touchCursor,
+body.view-only #dropDock,
+body.view-only #dropCursorBadge {
+  display: none !important;
+}
+body.view-only #stage,
+body.view-only #stage * {
+  cursor: default !important;
+}
 #toolbar #sound[aria-pressed='false'] {
   background: rgba(239, 68, 68, 0.18);
   color: #fca5a5;

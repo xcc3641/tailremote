@@ -6,6 +6,7 @@ import { installInput } from './input.js';
 import { installTransfer } from './transfer.js';
 import { installMobileUI } from './mobile-ui.js';
 import { installPanels } from './panels.js';
+import { isViewOnly, setViewOnly } from './view-only.js';
 import {
   $,
   clearCompletedUpdateVersion,
@@ -620,6 +621,29 @@ function startViewer() {
     closePanel: panels.closePanel,
   });
 
+  const viewOnlyButton = $('viewOnlyButton');
+  function refreshViewOnly() {
+    const on = isViewOnly();
+    document.body.classList.toggle('view-only', on);
+    viewOnlyButton.setAttribute('aria-pressed', String(on));
+    setLabel('viewOnlyButton', t('toolbar.viewOnly'));
+    viewOnlyButton.title = on ? t('toolbar.viewOnlyOn') : t('toolbar.viewOnlyOff');
+  }
+  viewOnlyButton.onclick = () => {
+    const next = !isViewOnly();
+    if (next) {
+      // Release anything still held on the host before the gate closes.
+      input.releaseAll({ cancelPaste: true });
+      input.closeSoftKeyboard?.();
+      $('keyBar').hidden = true;
+    }
+    setViewOnly(next);
+    refreshViewOnly();
+    refreshTouchMode();
+    transfer.showToast(next ? t('viewOnly.on') : t('viewOnly.off'), 2500);
+  };
+  refreshViewOnly();
+
   window.addEventListener('popstate', load);
   window.addEventListener('pagehide', () => {
     beginSelection();
@@ -636,6 +660,7 @@ function startViewer() {
     refreshBadges();
     if (prefs) refreshSound();
     refreshPin();
+    refreshViewOnly();
     const activeFS = Boolean(document.fullscreenElement);
     setLabel('full', activeFS ? t('toolbar.exitFullscreen') : t('toolbar.fullscreen'));
     if (panel.open) panels.closePanel();
