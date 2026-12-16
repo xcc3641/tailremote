@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleIdentifier</key>
-    <string>com.reddawn.tailremote</string>
+    <string>com.yichenlab.tailremote</string>
     <key>CFBundleExecutable</key>
     <string>TailRemote</string>
     <key>CFBundleName</key>

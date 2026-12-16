@@ -15,6 +15,11 @@ for arg in "$@"; do
             ;;
     esac
 done
+# Pin the local Mbed TLS build explicitly: SwiftPM caches manifest results and would keep a
+# fallback prefix evaluated before tailrtc/scripts/build_mbedtls_min.sh ran.
+if [[ -z "${TAILRTC_MBEDTLS_PREFIX:-}" && -f ../tailrtc/.deps/mbedtls-min/lib/libmbedtls.a ]]; then
+    export TAILRTC_MBEDTLS_PREFIX="$(cd ../tailrtc/.deps/mbedtls-min && pwd)"
+fi
 sdk_version=$(xcrun --show-sdk-version)
 arch=${ARCH:-$(uname -m)}
 build_flags=(
@@ -71,13 +76,17 @@ fi
 swift build -c "$configuration" --arch "$arch" --product TailRemote "${build_flags[@]}"
 products=$(swift build -c "$configuration" --arch "$arch" --show-bin-path)
 app="$PWD/.build/TailRemote.app"
+# Packaging/Info.plist is the single source of truth for the bundle identifier.
+bundle_id=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" Packaging/Info.plist)
+daemon_plist="${bundle_id}.daemon.plist"
 
 rm -rf "$app/Contents/Frameworks"
 mkdir -p "$app/Contents/"{MacOS,Resources,Library/LaunchDaemons}
 cp Packaging/Info.plist "$app/Contents/Info.plist"
 rm -f "$app/Contents/Resources/Assets.car"
 cp Packaging/TailRemote.icns "$app/Contents/Resources/"
-cp Packaging/com.reddawn.tailremote.daemon.plist "$app/Contents/Library/LaunchDaemons/"
+rm -f "$app/Contents/Library/LaunchDaemons/"*.daemon.plist
+cp "Packaging/$daemon_plist" "$app/Contents/Library/LaunchDaemons/"
 cp "$products/TailRemote" "$app/Contents/MacOS/"
 rsync -a --delete ../web/ "$app/Contents/Resources/Web/"
 
@@ -88,27 +97,30 @@ if [[ "$configuration" == "release" ]]; then
     strip -N "$app/Contents/MacOS/TailRemote"
 fi
 
+# Signing identity: SIGN_IDENTITY overrides (use "-" to opt into ad-hoc explicitly).
+# Otherwise: first "Developer ID Application", then the "Apple Development" certificate whose
+# name ends in "(PREFERRED_SIGN_CERT_ID)". Never fall back to ad-hoc silently: an ad-hoc
+# signature changes on every build and drops TCC grants.
+preferred_cert_id=${PREFERRED_SIGN_CERT_ID:-}
 if [[ -n "${SIGN_IDENTITY:-}" ]]; then
     identity=$SIGN_IDENTITY
 else
     identities=$(security find-identity -v -p codesigning)
-    identity=""
-    for installed in "$HOME/Applications/TailRemote.app" "/Applications/TailRemote.app"; do
-        if [[ -d "$installed" ]]; then
-            installed_auth=$(codesign -dvv "$installed" 2>&1 | awk -F= '/^Authority=/{print $2; exit}')
-            if [[ -n "$installed_auth" ]] && grep -Fq "\"$installed_auth\"" <<< "$identities"; then
-                identity=$installed_auth
-                break
-            fi
-        fi
-    done
+    identity=$(awk -F'"' '/"Developer ID Application:/ {print $2; exit}' <<< "$identities")
     if [[ -z "$identity" ]]; then
-        identity=$(awk -F'"' '/"Developer ID Application:/ {print $2; exit}' <<< "$identities")
+        identity=$(awk -F'"' -v suffix="($preferred_cert_id)" \
+            'index($2, "Apple Development:") == 1 && substr($2, length($2) - length(suffix) + 1) == suffix {print $2; exit}' \
+            <<< "$identities")
     fi
     if [[ -z "$identity" ]]; then
-        identity=$(awk -F'"' '/"Apple Development:/ {print $2; exit}' <<< "$identities")
+        {
+            echo "error: no Developer ID Application or Apple Development (...($preferred_cert_id)) identity in the keychain."
+            echo "Set SIGN_IDENTITY (or PREFERRED_SIGN_CERT_ID) to one of:"
+            printf '%s\n' "$identities"
+            echo "or SIGN_IDENTITY=- to sign ad-hoc on purpose."
+        } >&2
+        exit 1
     fi
-    identity=${identity:--}
 fi
 sign_flags=(--force --sign "$identity")
 if [[ "${HARDENED_RUNTIME:-0}" == "1" ]]; then
@@ -120,6 +132,12 @@ else
 fi
 codesign "${sign_flags[@]}" "$app"
 codesign --verify --deep --strict "$app"
+built_id=$(defaults read "$app/Contents/Info" CFBundleIdentifier)
+if [[ "$built_id" != "$bundle_id" ]]; then
+    echo "error: built CFBundleIdentifier $built_id != $bundle_id" >&2
+    exit 1
+fi
+echo "Signed $bundle_id with: $identity" >&2
 # Finder tracks the bundle's modification time when refreshing its icon.
 touch "$app"
 printf '%s\n' "$app"

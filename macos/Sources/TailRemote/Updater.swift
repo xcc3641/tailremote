@@ -4,7 +4,7 @@ import Foundation
 
 @MainActor
 final class AppUpdater {
-    static let shared = AppUpdater()
+    static let shared = AppUpdater(manifestURL: AppIdentity.updateManifestURL)
     static let didChangeNotification = Notification.Name("TailRemoteAppUpdaterDidChange")
 
     static let manifestURL = URL(string: "https://updates.tailremote.com/latest.json")!
@@ -30,11 +30,16 @@ final class AppUpdater {
     private let makeSessionConfiguration: () -> URLSessionConfiguration
     private let executableURLProvider: @Sendable () -> URL?
     private let cachedInitialVersion: String?
+    /// nil disables update checks entirely (self-signed fork builds without a manifest URL).
+    private let manifestURL: URL?
+    static let disabledMessage = "Automatic updates are disabled in this self-signed build."
 
     init(
+        manifestURL: URL? = AppUpdater.manifestURL,
         makeSessionConfiguration: @escaping () -> URLSessionConfiguration = { .ephemeral },
         executableURLProvider: @escaping @Sendable () -> URL? = { InstalledAppBundle.currentProcessExecutableURL() }
     ) {
+        self.manifestURL = manifestURL
         self.makeSessionConfiguration = makeSessionConfiguration
         self.executableURLProvider = executableURLProvider
         self.cachedInitialVersion = InstalledAppBundle.resolve(executableURL: executableURLProvider())?.version
@@ -101,7 +106,7 @@ final class AppUpdater {
     }
 
     func startAutomaticChecks() {
-        guard periodicTask == nil else { return }
+        guard manifestURL != nil, periodicTask == nil else { return }
         periodicTask = Task { [weak self] in
             // Delay initial check so startup stays snappy.
             try? await Task.sleep(for: .seconds(6))
@@ -113,7 +118,7 @@ final class AppUpdater {
     }
 
     func checkIfStale(minInterval: TimeInterval = 30 * 60) {
-        guard Date().timeIntervalSince(lastCheckedAt) >= minInterval else { return }
+        guard manifestURL != nil, Date().timeIntervalSince(lastCheckedAt) >= minInterval else { return }
         Task { [weak self] in
             await self?.checkForUpdates(manual: false)
         }
@@ -126,6 +131,14 @@ final class AppUpdater {
             return nil
         default:
             break
+        }
+        guard manifestURL != nil else {
+            guard manual else { return nil }
+            state = .idle
+            if showAlerts {
+                showInfoAlert(title: "TailRemote", body: Self.disabledMessage)
+            }
+            return Self.disabledMessage
         }
         guard let installed = resolveInstalledApp() else {
             if manual {
@@ -355,7 +368,7 @@ final class AppUpdater {
             summary: summary,
             context: context,
             rawError: rawError,
-            status: "currentVersion=\(currentVersion), manifestURL=\(Self.manifestURL.absoluteString)"
+            status: "currentVersion=\(currentVersion), manifestURL=\(manifestURL?.absoluteString ?? "disabled")"
         )
     }
 }
@@ -371,7 +384,10 @@ extension AppUpdater {
         let session = URLSession(configuration: config)
         defer { session.finishTasksAndInvalidate() }
 
-        var request = URLRequest(url: Self.manifestURL)
+        guard let manifestURL else {
+            throw NSError(domain: "TailRemoteUpdater", code: 11, userInfo: [NSLocalizedDescriptionKey: Self.disabledMessage])
+        }
+        var request = URLRequest(url: manifestURL)
         request.cachePolicy = .reloadIgnoringLocalCacheData
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
@@ -668,7 +684,7 @@ extension AppUpdater {
           plist="$app/Contents/Info.plist"
           [ -f "$plist" ] && [ ! -L "$plist" ] || return 1
           bid=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$plist" 2>/dev/null) || return 1
-          [ "$bid" = "com.reddawn.tailremote" ] || return 1
+          [ "$bid" = "\(AppIdentity.bundleIdentifier)" ] || return 1
           ptype=$(/usr/libexec/PlistBuddy -c "Print :CFBundlePackageType" "$plist" 2>/dev/null) || return 1
           [ "$ptype" = "APPL" ] || return 1
           exec_name=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$plist" 2>/dev/null) || return 1
