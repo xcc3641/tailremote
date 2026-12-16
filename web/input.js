@@ -502,6 +502,10 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
     releaseAll();
     return transmit({ type: 'sas' });
   }
+  function sendPower(action) {
+    releaseAll();
+    return transmit({ type: 'power', action });
+  }
   function resetOnChannelClose() {
     cancelPending?.();
     rawTransmit.cancelPending?.();
@@ -531,6 +535,7 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
   return {
     releaseAll,
     sendSas,
+    sendPower,
     openSoftKeyboard,
     closeSoftKeyboard,
     isSoftKeyboardOpen,

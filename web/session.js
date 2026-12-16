@@ -399,6 +399,10 @@ export function initSession({
               directionSwitched();
               return;
             }
+            if (msg?.type === 'power-result' && current === session) {
+              if (msg.ok === false) getTransfer?.()?.showToast(t('power.failed', { name: getHost()?.name || '' }), 5000);
+              return;
+            }
             if (msg?.type === 'sas-result' && current === session) {
               if (msg.ok === false) getTransfer?.()?.showToast(t('sas.requiresUnlock'), 5000);
               return;
