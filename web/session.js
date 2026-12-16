@@ -511,6 +511,14 @@ export function initSession({
                 startupRecoveryAttempts++;
                 clearAutoReconnect(false);
                 connect();
+              } else if (getPrefs()?.codec === 'auto' && !hevcAutoFallback && hostSupportsH264) {
+                // Nothing arrived at all (e.g. host capture fell back to software, which cannot encode HEVC):
+                // try H264 once before giving up.
+                hevcAutoFallback = true;
+                startupRecoveryAttempts = 0;
+                clearAutoReconnect(false);
+                getTransfer?.()?.showToast(t('net.switchedH264'), 6000);
+                connect();
               } else {
                 stopSession();
                 showConnection(t('conn.lost'), true, {

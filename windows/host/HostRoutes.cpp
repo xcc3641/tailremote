@@ -199,7 +199,10 @@ void registerCommonRoutes(http::Server& srv, bool isDirect, const bool& test,
                   .set("deviceType", deviceType())
                   .set("viewing", viewing);
         // Tells TailRemote apps on the tailnet that this host accepts /api/power.
-        if (!isDirect) doc.root().set("power", true);
+        if (!isDirect) {
+            doc.root().set("power", true);
+            if (autoUnlockAvailable()) doc.root().set("autoUnlock", autoUnlockConfigured());
+        }
         if (!isDirect) {
             writeLanList(doc.root().addArr("lan"), wol::activeLanInterfaces());
         }

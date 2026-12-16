@@ -13,6 +13,8 @@ struct DesktopPeer: Sendable, Equatable {
     let lastSeen: Date?
     /// The host accepts POST /api/power (restart / shut down).
     let canPower: Bool
+    /// nil: the host has no auto unlock; otherwise whether a password is saved there.
+    let autoUnlock: Bool?
 
     var primaryLAN: LANInterface? { lan.first }
     var canWake: Bool { !lan.isEmpty }
@@ -28,7 +30,8 @@ struct DesktopPeer: Sendable, Equatable {
         url: URL? = nil,
         lan: [LANInterface] = [],
         lastSeen: Date? = nil,
-        canPower: Bool = false
+        canPower: Bool = false,
+        autoUnlock: Bool? = nil
     ) {
         self.id = id
         self.name = name
@@ -41,6 +44,7 @@ struct DesktopPeer: Sendable, Equatable {
         self.lan = lan
         self.lastSeen = lastSeen
         self.canPower = canPower
+        self.autoUnlock = autoUnlock
     }
 }
 
@@ -81,20 +85,22 @@ enum PeerDiscovery {
         }
     }
 
-    /// Asks a peer host to restart or shut down (POST /api/power). Throws the host's error message.
-    static func requestPower(url: URL, action: String) async throws {
-        var request = URLRequest(url: url.appendingPathComponent("api/power"),
+    /// POSTs JSON to a peer host's API (same-origin header as the viewer). Throws the host's error message.
+    @discardableResult
+    static func postToPeer(url: URL, path: String, body: [String: Any]) async throws -> [String: Any] {
+        var request = URLRequest(url: url.appendingPathComponent(path),
                                  cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 5)
         request.httpMethod = "POST"
         request.setValue(url.absoluteString, forHTTPHeaderField: "Origin")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try JSONSerialization.data(withJSONObject: ["action": action])
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
         let (data, response) = try await directSession.data(for: request)
         let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+        let dict = (try? JSONObject.decode(data)) ?? [:]
         guard code == 200 else {
-            let message = (try? JSONObject.decode(data))?["error"] as? String
-            throw PlatformError(message ?? "Host returned HTTP \(code).", status: code)
+            throw PlatformError((dict["error"] as? String) ?? "Host returned HTTP \(code).", status: code)
         }
+        return dict
     }
 
     private static func sortedPeers(_ peers: [DesktopPeer]) -> [DesktopPeer] {
@@ -120,7 +126,8 @@ enum PeerDiscovery {
                            latencyMs: latencyMs, networkPath: node.activeNetworkPath,
                            viewing: viewing, deviceType: deviceType, url: url,
                            lan: lan.isEmpty ? (cached?.lan ?? []) : lan,
-                           canPower: JSONObject.bool(dict, "power") ?? false)
+                           canPower: JSONObject.bool(dict, "power") ?? false,
+                           autoUnlock: JSONObject.bool(dict, "autoUnlock"))
     }
 
     static func parseRFC3339(_ raw: String?) -> Date? {
@@ -196,7 +203,7 @@ enum PeerDiscovery {
             return DesktopPeer(id: peer.id, name: peer.name, available: true,
                                latencyMs: peer.latencyMs, networkPath: node.activeNetworkPath ?? peer.networkPath,
                                viewing: peer.viewing, deviceType: peer.deviceType, url: peer.url ?? node.url,
-                               lan: peer.lan, canPower: peer.canPower)
+                               lan: peer.lan, canPower: peer.canPower, autoUnlock: peer.autoUnlock)
         })
         WakeOnLAN.cacheOnlinePeers(finalPeers, to: wolCacheURL)
         return finalPeers
@@ -232,7 +239,7 @@ enum PeerDiscovery {
                                         peer = DesktopPeer(id: peer.id, name: peer.name, available: true,
                                                            latencyMs: ms, networkPath: peer.networkPath,
                                                            viewing: peer.viewing, deviceType: peer.deviceType,
-                                                           url: peer.url, lan: peer.lan, canPower: peer.canPower)
+                                                           url: peer.url, lan: peer.lan, canPower: peer.canPower, autoUnlock: peer.autoUnlock)
                                     }
                                 }
                                 return peer

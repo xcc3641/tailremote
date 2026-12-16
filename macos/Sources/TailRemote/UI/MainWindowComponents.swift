@@ -412,6 +412,7 @@ final class PeerRow {
     private let onConnect: (DesktopPeer) -> Void
     private let onWake: (DesktopPeer) -> Void
     private let onPower: (DesktopPeer, String) -> Void
+    private let onAutoUnlock: (DesktopPeer, String) -> Void
     private let onCopyURL: (DesktopPeer) -> Void
 
     private let badge: IconBadge
@@ -447,6 +448,7 @@ final class PeerRow {
         onConnect: @escaping (DesktopPeer) -> Void,
         onWake: @escaping (DesktopPeer) -> Void,
         onPower: @escaping (DesktopPeer, String) -> Void = { _, _ in },
+        onAutoUnlock: @escaping (DesktopPeer, String) -> Void = { _, _ in },
         onCopyURL: @escaping (DesktopPeer) -> Void,
         onOpenTroubleshooting: @escaping () -> Void
     ) {
@@ -454,6 +456,7 @@ final class PeerRow {
         self.onConnect = onConnect
         self.onWake = onWake
         self.onPower = onPower
+        self.onAutoUnlock = onAutoUnlock
         self.onCopyURL = onCopyURL
 
         self.badge = IconBadge(
@@ -636,7 +639,7 @@ final class PeerRow {
         let showWake = !peer.available && peer.canWake
         connectButton.isHidden = !peer.available
         wakeButton.isHidden = !showWake
-        moreButton.isHidden = !(peer.available && peer.canPower)
+        moreButton.isHidden = !(peer.available && (peer.canPower || peer.autoUnlock != nil))
         moreButton.toolTip = lang.t("devices.more")
         if peer.available {
             connectButton.variant = isViewing ? .secondary : .primary
@@ -655,13 +658,24 @@ final class PeerRow {
     private func showPowerMenu() {
         let lang = AppLanguage.shared
         let menu = NSMenu()
-        for (action, key) in [("restart", "devices.restart"), ("shutdown", "devices.shutdown")] {
-            let item = NSMenuItem(title: lang.t(key), action: #selector(PowerMenuTarget.choose(_:)), keyEquivalent: "")
+        func add(_ title: String, _ action: String, checked: Bool = false) {
+            let item = NSMenuItem(title: title, action: #selector(PowerMenuTarget.choose(_:)), keyEquivalent: "")
             item.representedObject = action
             item.target = powerMenuTarget
+            item.state = checked ? .on : .off
             menu.addItem(item)
         }
-        powerMenuTarget.onChoose = { [weak self] action in self?.confirmPower(action) }
+        if currentPeer.canPower {
+            add(lang.t("devices.restart"), "restart")
+            add(lang.t("devices.shutdown"), "shutdown")
+        }
+        if let autoUnlock = currentPeer.autoUnlock {
+            if !menu.items.isEmpty { menu.addItem(.separator()) }
+            add(lang.t("devices.autoUnlock"), "auto-unlock", checked: autoUnlock)
+        }
+        powerMenuTarget.onChoose = { [weak self] action in
+            if action == "auto-unlock" { self?.editAutoUnlock() } else { self?.confirmPower(action) }
+        }
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: moreButton.bounds.height + 4), in: moreButton)
     }
 
@@ -678,6 +692,36 @@ final class PeerRow {
         let handle: (NSApplication.ModalResponse) -> Void = { [weak self] response in
             guard response == .alertFirstButtonReturn else { return }
             self?.onPower(peer, action)
+        }
+        if let window = view.window {
+            alert.beginSheetModal(for: window, completionHandler: handle)
+        } else {
+            handle(alert.runModal())
+        }
+    }
+
+    private func editAutoUnlock() {
+        let lang = AppLanguage.shared
+        let peer = currentPeer
+        let enabled = peer.autoUnlock == true
+        let alert = NSAlert()
+        alert.messageText = lang.t("devices.autoUnlockTitle")
+        alert.informativeText = lang.t("devices.autoUnlockInfo", ["name": peer.name])
+        let field = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
+        field.placeholderString = lang.t("devices.autoUnlockPlaceholder")
+        alert.accessoryView = field
+        alert.addButton(withTitle: lang.t("devices.autoUnlockSave"))
+        alert.addButton(withTitle: lang.t("devices.cancel"))
+        if enabled { alert.addButton(withTitle: lang.t("devices.autoUnlockTurnOff")) }
+        alert.window.initialFirstResponder = field
+        let handle: (NSApplication.ModalResponse) -> Void = { [weak self] response in
+            let secret = field.stringValue
+            field.stringValue = ""
+            switch response {
+            case .alertFirstButtonReturn where !secret.isEmpty: self?.onAutoUnlock(peer, secret)
+            case .alertThirdButtonReturn: self?.onAutoUnlock(peer, "")
+            default: break
+            }
         }
         if let window = view.window {
             alert.beginSheetModal(for: window, completionHandler: handle)

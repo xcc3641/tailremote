@@ -512,6 +512,7 @@ final class HubViewController: NSViewController {
                         onConnect: { [weak self] targetPeer in self?.model.connect(to: targetPeer) },
                         onWake: { [weak self] targetPeer in self?.model.wake(peer: targetPeer) },
                         onPower: { [weak self] targetPeer, action in self?.model.power(peer: targetPeer, action: action) },
+                        onAutoUnlock: { [weak self] targetPeer, secret in self?.model.setAutoUnlock(peer: targetPeer, secret: secret) },
                         onCopyURL: { [weak self] targetPeer in self?.model.copyPeerURL(targetPeer) },
                         onOpenTroubleshooting: { [weak self] in
                             guard let self else { return }
