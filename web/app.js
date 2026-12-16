@@ -7,6 +7,7 @@ import { installTransfer } from './transfer.js';
 import { installMobileUI } from './mobile-ui.js';
 import { installPanels } from './panels.js';
 import { isViewOnly, setViewOnly } from './view-only.js';
+import { installWindowBounds } from './window-bounds.js';
 import {
   $,
   clearCompletedUpdateVersion,
@@ -88,6 +89,7 @@ function startViewer() {
     (navigator.maxTouchPoints > 0 && matchMedia('(max-width: 1024px)').matches && !matchMedia('(pointer: fine)').matches);
   const phoneViewer = touchViewer && Math.min(screen.width, screen.height) < 600;
   document.body.classList.toggle('touch-mode', touchViewer);
+  installWindowBounds({ touchViewer });
   const stage = $('stage');
   const toolbar = $('toolbar');
   const panel = $('panel');
