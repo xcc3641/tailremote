@@ -153,6 +153,10 @@ CheckResult checkForUpdates(const std::string& resolvedLang, bool manual,
                             const std::wstring& manifestUrlOverride) {
     CheckResult res;
     res.currentVersion = currentVersion();
+    if (manifestUrlOverride.empty() && !kUpstreamUpdatesEnabled) {
+        res.error = "Automatic updates are disabled in this self-built version.";
+        return res;
+    }
 
     std::string body, err;
     const std::wstring url = manifestUrlOverride.empty() ? std::wstring(kManifestUrl) : manifestUrlOverride;
