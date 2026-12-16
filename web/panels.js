@@ -528,6 +528,46 @@ export function installPanels({
         refreshHud();
       },
     );
+    const autoUnlockSection = () => {
+      const section = el('div', null, 'wolSection');
+      section.append(el('div', t('autoUnlock.title'), 'wolTitle'));
+      const status = el('p', '', 'sub');
+      const input = el('input', null, 'autoUnlockInput');
+      input.type = 'password';
+      input.autocomplete = 'new-password';
+      input.placeholder = t('autoUnlock.placeholder');
+      const save = el('button', t('autoUnlock.save'), 'panelActionBtn');
+      const clear = el('button', t('autoUnlock.clear'), 'panelActionBtn');
+      save.type = clear.type = 'button';
+      const render = () => {
+        const on = Boolean(getHost()?.autoUnlock);
+        status.textContent = t(on ? 'autoUnlock.on' : 'autoUnlock.off');
+        clear.hidden = !on;
+      };
+      const submit = async (secret) => {
+        save.disabled = clear.disabled = true;
+        try {
+          const res = await api('/api/auto-unlock', 'POST', { secret });
+          const host = getHost();
+          if (host) host.autoUnlock = Boolean(res?.autoUnlock);
+          input.value = '';
+          showToast?.(t(res?.autoUnlock ? 'autoUnlock.saved' : 'autoUnlock.cleared'), 3000);
+        } catch (error) {
+          showToast?.(error?.message || t('autoUnlock.saveFailed'), 5000);
+        } finally {
+          save.disabled = clear.disabled = false;
+          render();
+        }
+      };
+      save.onclick = () => input.value && submit(input.value);
+      input.onkeydown = (e) => {
+        if (e.key === 'Enter' && input.value) submit(input.value);
+      };
+      clear.onclick = () => submit('');
+      render();
+      section.append(status, input, save, clear);
+      return section;
+    };
     if (getHost()?.platform === 'windows' && !isViewOnly()) {
       const cadBtn = el('button', t('panel.sendCad'), 'panelActionBtn');
       cadBtn.type = 'button';
@@ -549,6 +589,7 @@ export function installPanels({
         };
         content.append(powerBtn);
       }
+      if (getHost()?.autoUnlockAvailable) content.append(autoUnlockSection());
     }
     const details = el('details');
     const summary = el('summary', t('panel.advanced'));

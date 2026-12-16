@@ -72,6 +72,8 @@ private:
     static void onDataChannelMessageCb(void* ud, const uint8_t* data, size_t len);
 
     void configureStream(int fps, int maxBitrate);
+    void startAutoUnlock();
+    void runAutoUnlock();
     void startVideoLocked(VideoCodec codec, H264Profile h264Profile, CaptureFitPolicy fitPolicy);
     void syncAudioLocked(bool wantAudio);
 
@@ -96,6 +98,9 @@ private:
     std::atomic<uint64_t> connectedAtMs_{0};
     std::atomic<uint64_t> lastKeyframeReqMs_{0};
     std::atomic<uint64_t> lastSasReqMs_{0};
+    std::atomic_bool autoUnlockStarted_{false};
+    std::atomic_bool autoUnlockCancel_{false};
+    std::thread autoUnlockThread_;
     std::atomic<uint64_t> peerEventCount_{0};
     bool timerPeriodActive_ = false;
     std::atomic<int> maxBitrateAtomic_{25000000};
