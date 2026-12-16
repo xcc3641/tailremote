@@ -364,6 +364,41 @@ std::wstring translateEmittedKey(HKL hkl, const INPUT& ev, bool shift, bool altG
     return {};
 }
 
+void testGameModeRelativeAndBareClicks() {
+    RecordedSink sink;
+    Input input(RECT{0, 0, 1920, 1080}, &RecordedSink::callback, &sink);
+
+    // Relative move: signed deltas, no MOUSEEVENTF_ABSOLUTE.
+    const uint8_t rel[] = {0x07, 0, 0xFB, 0xFF, 0x0C, 0x00}; // dx=-5, dy=12
+    input.receiveBinary(rel, sizeof(rel));
+    CHECK(sink.events.size() == 1);
+    CHECK(sink.events[0].type == INPUT_MOUSE);
+    CHECK(sink.events[0].mi.dwFlags == MOUSEEVENTF_MOVE);
+    CHECK(sink.events[0].mi.dx == -5 && sink.events[0].mi.dy == 12);
+
+    // Zero delta and malformed lengths are dropped.
+    sink.clear();
+    const uint8_t zero[] = {0x07, 0, 0, 0, 0, 0};
+    const uint8_t shortRel[] = {0x07, 0, 1, 0, 1};
+    input.receiveBinary(zero, sizeof(zero));
+    input.receiveBinary(shortRel, sizeof(shortRel));
+    CHECK(sink.events.empty());
+
+    // Bare click: button only, the cursor is not moved.
+    const uint8_t down[] = {0x02, 0, 1};
+    const uint8_t up[] = {0x03, 0, 1};
+    input.receiveBinary(down, sizeof(down));
+    input.receiveBinary(up, sizeof(up));
+    CHECK(sink.events.size() == 2);
+    CHECK(sink.events[0].mi.dwFlags == MOUSEEVENTF_MIDDLEDOWN);
+    CHECK(sink.events[1].mi.dwFlags == MOUSEEVENTF_MIDDLEUP);
+
+    sink.clear();
+    const uint8_t badButton[] = {0x02, 0, 9};
+    input.receiveBinary(badButton, sizeof(badButton));
+    CHECK(sink.events.empty());
+}
+
 std::wstring pressAndTranslate(Input& input, RecordedSink& sink, HKL hkl, std::string_view code, bool shift = false, bool altGr = false) {
     sink.clear();
     auto down = makeBinaryKey(true, code);
@@ -603,6 +638,7 @@ int main(int argc, char** argv) {
     testScanCodeMapping();
     testHeldKeysRepeatReleaseAndMalformed();
     testMouseButtonsAndXButtons();
+    testGameModeRelativeAndBareClicks();
     testLayoutTranslationMatrix();
     if (argc > 1 && std::strcmp(argv[1], "--live") == 0) {
         testLiveSendInput();

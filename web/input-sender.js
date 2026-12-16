@@ -6,6 +6,7 @@ const BIN_MOUSE_UP = 0x03;
 const BIN_WHEEL = 0x04;
 const BIN_KEY_DOWN = 0x05;
 const BIN_KEY_UP = 0x06;
+const BIN_MOUSE_REL = 0x07;
 const textEncoder = new TextEncoder();
 const toU16 = (n) => Math.round(Math.max(0, Math.min(1, n)) * 65535);
 
@@ -56,6 +57,10 @@ export function inputSender(channel, mouseChannel) {
   const buttonView = new DataView(buttonBuf);
   const wheelBuf = new ArrayBuffer(15);
   const wheelView = new DataView(wheelBuf);
+  const relBuf = new ArrayBuffer(6);
+  const relView = new DataView(relBuf);
+  let relRemX = 0;
+  let relRemY = 0;
   const keyBuf = new ArrayBuffer(260);
   const keyBytes = new Uint8Array(keyBuf);
   const moveChannel = (event) => (!event.buttons && mouseChannel?.readyState === 'open' ? mouseChannel : channel);
@@ -176,6 +181,14 @@ export function inputSender(channel, mouseChannel) {
     }
   }
   function sendButton(event) {
+    if (!Number.isFinite(event.x) || !Number.isFinite(event.y)) {
+      // Pointer-locked (game mode) clicks carry no position so the host cursor stays put.
+      buttonView.setUint8(0, event.action === 'down' ? BIN_MOUSE_DOWN : BIN_MOUSE_UP);
+      buttonView.setUint8(1, (event.modifiers || 0) & 0xff);
+      buttonView.setUint8(2, (event.button || 0) & 0xff);
+      channel.send(new Uint8Array(buttonBuf, 0, 3));
+      return;
+    }
     const ux = toU16(event.x);
     const uy = toU16(event.y);
     const mods = (event.modifiers || 0) & 0xff;
@@ -209,6 +222,21 @@ export function inputSender(channel, mouseChannel) {
       lastSentY = -1;
       lastSentOnReliable = false;
     }
+  }
+  function sendRelative(event) {
+    const clamp16 = (n) => Math.max(-32768, Math.min(32767, n));
+    relRemX += Number(event.dx) || 0;
+    relRemY += Number(event.dy) || 0;
+    const dx = clamp16(Math.trunc(relRemX));
+    const dy = clamp16(Math.trunc(relRemY));
+    relRemX -= Math.trunc(relRemX);
+    relRemY -= Math.trunc(relRemY);
+    if (!dx && !dy) return;
+    relView.setUint8(0, BIN_MOUSE_REL);
+    relView.setUint8(1, (event.modifiers || 0) & 0xff);
+    relView.setInt16(2, dx, true);
+    relView.setInt16(4, dy, true);
+    channel.send(relBuf);
   }
   function sendKey(event) {
     const { written } = textEncoder.encodeInto(event.code, keyBytes.subarray(4, 259));
@@ -421,6 +449,9 @@ export function inputSender(channel, mouseChannel) {
           flushWheel();
         }, WHEEL_MIN_INTERVAL_MS);
       }
+    } else if (event.type === 'pointer' && event.action === 'rel') {
+      flushWheel(true);
+      sendRelative(event);
     } else if (event.type === 'pointer' && (event.action === 'down' || event.action === 'up')) {
       flushOrClearMove();
       if (event.action === 'down') {

@@ -17,7 +17,7 @@ const modifierBits = {
 const buttonBits = [1, 4, 2, 8, 16];
 const clamp = (n) => Math.max(0, Math.min(1, n));
 
-export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboard, send, cancelPending, mode, getHost, onBeforePaste, onRemoteClipboardAction }) {
+export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboard, send, cancelPending, mode, getHost, onBeforePaste, onRemoteClipboardAction, onGameMode }) {
   const rawTransmit = send;
   let wireButtons = 0;
   function transmit(event) {
@@ -286,9 +286,58 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
     renderCursor();
   }
 
+  // Game mode: the pointer is locked to the stage and only relative motion and bare clicks are sent.
+  const gameMode = () => document.pointerLockElement === stage;
+  let gameModeArmed = false;
+  function lockPointer() {
+    // Without a recent user gesture the lock is refused; ask for a click instead.
+    const failed = () => { if (gameModeArmed && !gameMode()) onGameMode?.('click'); };
+    let request;
+    try { request = stage.requestPointerLock({ unadjustedMovement: true }); } catch { request = null; }
+    request?.catch?.((error) => {
+      if (error?.name !== 'NotSupportedError') return failed();
+      let retry;
+      try { retry = stage.requestPointerLock(); } catch { retry = null; }
+      retry?.catch?.(failed);
+    });
+  }
+  function toggleGameMode() {
+    releaseAll();
+    gameModeArmed = false;
+    if (gameMode()) {
+      document.exitPointerLock();
+      return;
+    }
+    gameModeArmed = true;
+    lockPointer();
+  }
+  document.addEventListener('pointerlockchange', () => {
+    const on = gameMode();
+    if (on) gameModeArmed = false;
+    onGameMode?.(on ? 'on' : 'off');
+  });
+  function gameButton(action, button, flags) {
+    if (action === 'down') state.buttons |= buttonBits[button];
+    else state.buttons &= ~buttonBits[button];
+    send({ type: 'pointer', action, button, buttons: state.buttons, modifiers: flags });
+  }
+
   // Mouse events supply the OS multi-click count. Keep a drag active across the video edges.
   stage.addEventListener('mousedown', (event) => {
     if (event.button === 3 || event.button === 4) event.preventDefault();
+    if (gameModeArmed && !gameMode()) {
+      // Pointer lock needs a user gesture; this click only enters game mode.
+      event.preventDefault();
+      gameModeArmed = false;
+      lockPointer();
+      return;
+    }
+    if (gameMode()) {
+      if (!buttonBits[event.button]) return;
+      event.preventDefault();
+      gameButton('down', event.button, modifiers(event));
+      return;
+    }
     const p = pointAt(event.clientX, event.clientY);
     if (!p || !buttonBits[event.button]) return;
     event.preventDefault();
@@ -297,6 +346,12 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
     pointer('down', event.button, modifiers(event), event.detail);
   });
   window.addEventListener('mousemove', (event) => {
+    if (gameMode()) {
+      if (event.movementX || event.movementY) {
+        send({ type: 'pointer', action: 'rel', dx: event.movementX, dy: event.movementY, modifiers: modifiers(event) });
+      }
+      return;
+    }
     updateHudAvoidance(event.clientX, event.clientY);
     if (!state.buttons && !stage.contains(event.target)) return;
     const p = pointAt(event.clientX, event.clientY, Boolean(state.buttons));
@@ -314,6 +369,10 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
       return;
     }
     event.preventDefault();
+    if (gameMode()) {
+      gameButton('up', event.button, modifiers(event));
+      return;
+    }
     state.pos = pointAt(event.clientX, event.clientY, true) || state.pos;
     pointer('up', event.button, modifiers(event), event.detail);
   });
@@ -360,6 +419,12 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
     (event) => {
       if (event.defaultPrevented) return;
       if (event.ctrlKey) event.preventDefault();
+      if (gameMode()) {
+        event.preventDefault();
+        const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? stage.clientHeight : 1;
+        send({ type: 'wheel', dx: event.deltaX * unit, dy: event.deltaY * unit, modifiers: modifiers(event) });
+        return;
+      }
       const p = pointAt(event.clientX, event.clientY);
       if (!p) return;
       event.preventDefault();
@@ -387,6 +452,13 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
     // View-only: leave keys to the browser; nothing is forwarded to the host.
     if (isViewOnly() || !event.code || event.code === 'Unidentified') return;
     const down = event.type === 'keydown';
+    // Option/Alt+Esc toggles game mode here and never reaches the host, where Alt+Esc switches windows.
+    if (event.code === 'Escape' && event.altKey && !event.ctrlKey && !event.metaKey &&
+        getHost?.()?.platform === 'windows') {
+      event.preventDefault();
+      if (down && !event.repeat) toggleGameMode();
+      return;
+    }
     if (down && getHost?.()?.platform === 'windows' &&
         event.ctrlKey && event.altKey && !event.metaKey &&
         (event.code === 'End' || event.code === 'Delete')) {
