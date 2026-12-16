@@ -3,18 +3,17 @@ const STORAGE_KEY = 'tailremote.windowBounds';
 const MIN_W = 480;
 const MIN_H = 320;
 
-// Size is clamped into the available screen; position is kept only when the whole window fits.
-export function restoreBounds(saved, avail) {
+// Size is clamped into the available screen. With one screen the position is pulled back inside it;
+// with several screens (the saved spot may be on another one) the saved position is used as is.
+export function restoreBounds(saved, avail, { multiScreen = false } = {}) {
   if (!saved || ![saved.x, saved.y, saved.w, saved.h].every(Number.isFinite)) return null;
   if (![avail?.left, avail?.top, avail?.width, avail?.height].every(Number.isFinite)) return null;
   const w = Math.round(Math.min(Math.max(saved.w, MIN_W), avail.width));
   const h = Math.round(Math.min(Math.max(saved.h, MIN_H), avail.height));
-  const fits =
-    saved.x >= avail.left &&
-    saved.y >= avail.top &&
-    saved.x + w <= avail.left + avail.width &&
-    saved.y + h <= avail.top + avail.height;
-  return fits ? { x: Math.round(saved.x), y: Math.round(saved.y), w, h } : { x: null, y: null, w, h };
+  if (multiScreen) return { x: Math.round(saved.x), y: Math.round(saved.y), w, h };
+  const x = Math.round(Math.min(Math.max(saved.x, avail.left), avail.left + avail.width - w));
+  const y = Math.round(Math.min(Math.max(saved.y, avail.top), avail.top + avail.height - h));
+  return { x, y, w, h };
 }
 
 function isAppWindow() {
@@ -33,24 +32,30 @@ export function installWindowBounds({ touchViewer }) {
   try {
     saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
   } catch {}
-  const target = restoreBounds(saved, avail);
+  const target = restoreBounds(saved, avail, { multiScreen: screen.isExtended === true });
   if (target) {
     try {
-      if (target.x !== null) window.moveTo(target.x, target.y);
       window.resizeTo(target.w, target.h);
+      window.moveTo(target.x, target.y);
     } catch {}
   }
   let timer = 0;
+  let last = '';
   const save = () => {
     clearTimeout(timer);
     timer = 0;
     if (document.fullscreenElement || !isAppWindow()) return;
     const bounds = { x: window.screenX, y: window.screenY, w: window.outerWidth, h: window.outerHeight };
     if (bounds.w < MIN_W || bounds.h < MIN_H) return;
+    const json = JSON.stringify(bounds);
+    if (json === last) return;
+    last = json;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(bounds));
+      localStorage.setItem(STORAGE_KEY, json);
     } catch {}
   };
+  // Moving a window fires no event, so poll the position cheaply.
+  setInterval(save, 2000);
   window.addEventListener('resize', () => {
     clearTimeout(timer);
     timer = setTimeout(save, 500);
