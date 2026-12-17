@@ -1,6 +1,7 @@
 #include "HostInternal.h"
 #include "DisplayModes.h"
 #include "Service.h"
+#include "AutoUnlock.h"
 #include "VirtualDisplay.h"
 #include "WakeOnLAN.h"
 #include "WinFs.h"
@@ -197,6 +198,11 @@ void registerCommonRoutes(http::Server& srv, bool isDirect, const bool& test,
                   .set("name", deviceName())
                   .set("deviceType", deviceType())
                   .set("viewing", viewing);
+        // Tells TailRemote apps on the tailnet that this host accepts /api/power.
+        if (!isDirect) {
+            doc.root().set("power", true);
+            if (autoUnlockAvailable()) doc.root().set("autoUnlock", autoUnlockConfigured());
+        }
         if (!isDirect) {
             writeLanList(doc.root().addArr("lan"), wol::activeLanInterfaces());
         }
@@ -235,6 +241,8 @@ void registerCommonRoutes(http::Server& srv, bool isDirect, const bool& test,
                .set("networkError", net.error)
                .set("launchAtLogin", launchAtLogin())
                .set("remoteUnlock", serviceInstalled())
+               .set("autoUnlockAvailable", autoUnlockAvailable())
+               .set("autoUnlock", autoUnlockConfigured())
                .set("displayModes", physicalModes)
                .set("virtualDisplays", physicalModes)
                .set("virtualDisplayDriverInstalled", vddState != vdd::DriverState::NotInstalled)
@@ -260,6 +268,7 @@ void registerCommonRoutes(http::Server& srv, bool isDirect, const bool& test,
             if (!d.encoder.empty()) item.set("encoder", d.encoder);
             if (!d.capture.empty()) item.set("capture", d.capture);
             if (!d.colorConvert.empty()) item.set("colorConvert", d.colorConvert);
+            if (!d.audio.empty()) item.set("audio", d.audio);
             if (!active.direct) {
                 for (const auto& peer : net.peers) {
                     if (std::find(peer.ips.begin(), peer.ips.end(), active.owner) != peer.ips.end()) {
@@ -401,6 +410,31 @@ void registerCommonRoutes(http::Server& srv, bool isDirect, const bool& test,
         }
         auto out = MutJsonDoc::object();
         out.root().set("ok", true).set("mac", *mac).set("via", deviceName()).set("relayed", false);
+        reply(res, out);
+    });
+    srv.Post("/api/auto-unlock", [isDirect](const Req& r, Res& res) {
+        if (isDirect) return replyError(res, "Tailnet access required.", 403);
+        if (!autoUnlockAvailable()) return replyError(res, "Turn on Remote Unlock in TailRemote first.", 409);
+        auto bodyDoc = parseBody(r.body);
+        if (!bodyDoc || !bodyDoc.root().isObject()) return replyError(res, "Invalid JSON body.", 400);
+        std::string secret = bodyDoc.root().str("secret");
+        if (secret.size() > 256) return replyError(res, "Password is too long.", 400);
+        const bool ok = setAutoUnlockSecret(secret);
+        SecureZeroMemory(secret.data(), secret.size());
+        if (!ok) return replyError(res, "Could not save the password.", 500);
+        auto out = MutJsonDoc::object();
+        out.root().set("ok", true).set("autoUnlock", autoUnlockConfigured());
+        reply(res, out);
+    });
+    srv.Post("/api/power", [isDirect](const Req& r, Res& res) {
+        if (isDirect) return replyError(res, "Tailnet access required.", 403);
+        auto bodyDoc = parseBody(r.body);
+        if (!bodyDoc || !bodyDoc.root().isObject()) return replyError(res, "Invalid JSON body.", 400);
+        const std::string action = bodyDoc.root().str("action");
+        if (action != "restart" && action != "shutdown") return replyError(res, "Unknown power action.", 400);
+        if (!requestSystemPower(action == "restart")) return replyError(res, "Windows refused the power request.", 500);
+        auto out = MutJsonDoc::object();
+        out.root().set("ok", true);
         reply(res, out);
     });
     srv.Post("/api/update/check", [&, isDirect](const Req& r, Res& res) {

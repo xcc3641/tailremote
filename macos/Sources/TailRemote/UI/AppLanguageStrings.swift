@@ -104,6 +104,26 @@ extension AppLanguage {
     time.minAgo
     time.hourAgo
     time.dayAgo
+    devices.more
+    devices.restart
+    devices.shutdown
+    devices.restartTitle
+    devices.shutdownTitle
+    devices.restartConfirm
+    devices.shutdownConfirm
+    devices.restartSent
+    devices.shutdownSent
+    devices.powerFailed
+    devices.cancel
+    devices.autoUnlock
+    devices.autoUnlockTitle
+    devices.autoUnlockInfo
+    devices.autoUnlockPlaceholder
+    devices.autoUnlockSave
+    devices.autoUnlockTurnOff
+    devices.autoUnlockOn
+    devices.autoUnlockOff
+    devices.autoUnlockFailed
     """
 
     private static let rawTables: [(String, String)] = [
@@ -175,6 +195,26 @@ extension AppLanguage {
         {n}m ago
         {n}h ago
         {n}d ago
+        More
+        Restart
+        Shut Down
+        Restart remote computer
+        Shut down remote computer
+        Make sure all work is saved. Restart {name}?
+        Make sure all work is saved. Shut down {name}?
+        Restart command sent
+        Shutdown command sent
+        Power command failed
+        Cancel
+        Auto Unlock…
+        Auto unlock
+        When a connection lands on the lock or sign-in screen of {name}, this password is typed for you. It is stored encrypted on {name} only.
+        Windows password or PIN
+        Save
+        Turn Off
+        Auto unlock is on
+        Auto unlock is off
+        Could not set auto unlock
         """),
         ("zh-Hans", """
         TailRemote · 仅本地
@@ -244,6 +284,26 @@ extension AppLanguage {
         {n} 分钟前
         {n} 小时前
         {n} 天前
+        更多
+        重启
+        关机
+        重启被控端
+        被控端关机
+        请确保已保存所有工作，确定重启 {name} 吗？
+        请确保已保存所有工作，确定关闭 {name} 吗？
+        重启指令已发送
+        关机指令已发送
+        电源操作失败
+        取消
+        自动解锁…
+        自动解锁
+        连接 {name} 时如果停在锁屏或登录界面，会自动输入这个密码。密码只加密保存在 {name} 上。
+        Windows 密码或 PIN
+        保存
+        关闭自动解锁
+        自动解锁已开启
+        自动解锁已关闭
+        自动解锁设置失败
         """),
         ("zh-Hant", """
         TailRemote · 僅本機
@@ -313,6 +373,26 @@ extension AppLanguage {
         {n} 分鐘前
         {n} 小時前
         {n} 天前
+        更多
+        重新啟動
+        關機
+        重新啟動被控端
+        被控端關機
+        請確保已儲存所有工作，確定重新啟動 {name} 嗎？
+        請確保已儲存所有工作，確定關閉 {name} 嗎？
+        重新啟動指令已傳送
+        關機指令已傳送
+        電源操作失敗
+        取消
+        自動解鎖…
+        自動解鎖
+        連線 {name} 時若停在鎖定或登入畫面，會自動輸入這個密碼。密碼只加密儲存在 {name} 上。
+        Windows 密碼或 PIN
+        儲存
+        關閉自動解鎖
+        自動解鎖已開啟
+        自動解鎖已關閉
+        自動解鎖設定失敗
         """),
         ("ja", """
         TailRemote · ローカル
@@ -382,6 +462,26 @@ extension AppLanguage {
         {n}分前
         {n}時間前
         {n}日前
+        その他
+        再起動
+        シャットダウン
+        リモートPCを再起動
+        リモートPCをシャットダウン
+        すべての作業を保存したことを確認してください。{name} を再起動しますか？
+        すべての作業を保存したことを確認してください。{name} をシャットダウンしますか？
+        再起動コマンドを送信しました
+        シャットダウンコマンドを送信しました
+        電源操作に失敗しました
+        キャンセル
+        自動ロック解除…
+        自動ロック解除
+        {name} に接続したときロック画面やサインイン画面なら、このパスワードを自動入力します。パスワードは {name} にのみ暗号化して保存されます。
+        Windows のパスワードまたは PIN
+        保存
+        オフにする
+        自動ロック解除をオンにしました
+        自動ロック解除をオフにしました
+        自動ロック解除を設定できませんでした
         """),
         ("ko", """
         TailRemote · 로컬
@@ -451,6 +551,26 @@ extension AppLanguage {
         {n}분 전
         {n}시간 전
         {n}일 전
+        더 보기
+        다시 시작
+        시스템 종료
+        원격 컴퓨터 다시 시작
+        원격 컴퓨터 종료
+        모든 작업을 저장했는지 확인하세요. {name}을(를) 다시 시작할까요?
+        모든 작업을 저장했는지 확인하세요. {name}을(를) 종료할까요?
+        다시 시작 명령을 보냈습니다
+        종료 명령을 보냈습니다
+        전원 명령 실패
+        취소
+        자동 잠금 해제…
+        자동 잠금 해제
+        {name}에 연결할 때 잠금 또는 로그인 화면이면 이 암호를 자동으로 입력합니다. 암호는 {name}에만 암호화되어 저장됩니다.
+        Windows 암호 또는 PIN
+        저장
+        끄기
+        자동 잠금 해제를 켰습니다
+        자동 잠금 해제를 껐습니다
+        자동 잠금 해제를 설정하지 못했습니다
         """),
         ("de", """
         TailRemote · Lokal
@@ -520,6 +640,26 @@ extension AppLanguage {
         vor {n} Min.
         vor {n} Std.
         vor {n} T.
+        Mehr
+        Neustart
+        Ausschalten
+        Entfernten Computer neu starten
+        Entfernten Computer ausschalten
+        Stelle sicher, dass alles gespeichert ist. {name} neu starten?
+        Stelle sicher, dass alles gespeichert ist. {name} ausschalten?
+        Neustart-Befehl gesendet
+        Ausschalt-Befehl gesendet
+        Energiebefehl fehlgeschlagen
+        Abbrechen
+        Automatisch entsperren…
+        Automatisch entsperren
+        Landet eine Verbindung zu {name} auf dem Sperr- oder Anmeldebildschirm, wird dieses Passwort eingegeben. Es liegt verschlüsselt nur auf {name}.
+        Windows-Passwort oder PIN
+        Speichern
+        Ausschalten
+        Automatisches Entsperren ist an
+        Automatisches Entsperren ist aus
+        Automatisches Entsperren konnte nicht eingestellt werden
         """),
         ("fr", """
         TailRemote · Local
@@ -589,6 +729,26 @@ extension AppLanguage {
         il y a {n} min
         il y a {n} h
         il y a {n} j
+        Plus
+        Redémarrer
+        Éteindre
+        Redémarrer l’ordinateur distant
+        Éteindre l’ordinateur distant
+        Assurez-vous d’avoir tout enregistré. Redémarrer {name} ?
+        Assurez-vous d’avoir tout enregistré. Éteindre {name} ?
+        Commande de redémarrage envoyée
+        Commande d’extinction envoyée
+        Échec de la commande d’alimentation
+        Annuler
+        Déverrouillage auto…
+        Déverrouillage auto
+        Si une connexion à {name} arrive sur l’écran de verrouillage ou de connexion, ce mot de passe est saisi pour vous. Il est chiffré et stocké sur {name} uniquement.
+        Mot de passe ou code PIN Windows
+        Enregistrer
+        Désactiver
+        Déverrouillage auto activé
+        Déverrouillage auto désactivé
+        Impossible de régler le déverrouillage auto
         """),
         ("es", """
         TailRemote · Local
@@ -658,6 +818,26 @@ extension AppLanguage {
         hace {n} min
         hace {n} h
         hace {n} d
+        Más
+        Reiniciar
+        Apagar
+        Reiniciar el equipo remoto
+        Apagar el equipo remoto
+        Asegúrate de haber guardado todo. ¿Reiniciar {name}?
+        Asegúrate de haber guardado todo. ¿Apagar {name}?
+        Orden de reinicio enviada
+        Orden de apagado enviada
+        Error en la orden de energía
+        Cancelar
+        Desbloqueo automático…
+        Desbloqueo automático
+        Si al conectar con {name} aparece la pantalla de bloqueo o de inicio de sesión, se escribe esta contraseña. Se guarda cifrada solo en {name}.
+        Contraseña o PIN de Windows
+        Guardar
+        Desactivar
+        Desbloqueo automático activado
+        Desbloqueo automático desactivado
+        No se pudo configurar el desbloqueo automático
         """),
         ("pt", """
         TailRemote · Local
@@ -727,6 +907,26 @@ extension AppLanguage {
         há {n} min
         há {n} h
         há {n} d
+        Mais
+        Reiniciar
+        Desligar
+        Reiniciar o computador remoto
+        Desligar o computador remoto
+        Verifique se tudo foi salvo. Reiniciar {name}?
+        Verifique se tudo foi salvo. Desligar {name}?
+        Comando de reinício enviado
+        Comando de desligamento enviado
+        Falha no comando de energia
+        Cancelar
+        Desbloqueio automático…
+        Desbloqueio automático
+        Se a conexão com {name} cair na tela de bloqueio ou de login, esta senha é digitada para você. Ela fica criptografada só em {name}.
+        Senha ou PIN do Windows
+        Salvar
+        Desativar
+        Desbloqueio automático ativado
+        Desbloqueio automático desativado
+        Não foi possível configurar o desbloqueio automático
         """),
     ]
 }

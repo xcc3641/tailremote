@@ -7,7 +7,15 @@ export const FORK_DICT = {
     "toolbar.viewOnlyOff": "View only: watch without sending any input to the host",
     "viewOnly.on": "View-only mode on: mouse, keyboard, clipboard and file transfers are paused",
     "viewOnly.off": "Control resumed",
-    "viewOnly.blocked": "View-only mode: input and file transfers are disabled."
+    "viewOnly.blocked": "View-only mode: input and file transfers are disabled.",
+    "panel.restart": "Restart",
+    "panel.shutdown": "Shut down",
+    "power.confirmRestart": "Restart {name} now? Open apps will close and unsaved work will be lost.",
+    "power.confirmShutdown": "Shut down {name} now? Open apps will close and unsaved work will be lost.",
+    "power.failed": "{name} refused the power request.",
+    "autoUnlock.typing": "Unlocking…",
+    "autoUnlock.done": "Unlocked",
+    "autoUnlock.failed": "Auto unlock failed. Type the password yourself, then save it again in Settings."
   },
   "zh-Hans": {
     "toolbar.viewOnly": "观看模式",
@@ -15,7 +23,15 @@ export const FORK_DICT = {
     "toolbar.viewOnlyOff": "观看模式：只看画面，不向远端发送任何操作",
     "viewOnly.on": "已开启观看模式：鼠标、键盘、剪贴板与文件传输均已暂停",
     "viewOnly.off": "已恢复控制",
-    "viewOnly.blocked": "观看模式：已禁用输入与文件传输。"
+    "viewOnly.blocked": "观看模式：已禁用输入与文件传输。",
+    "panel.restart": "重启",
+    "panel.shutdown": "关机",
+    "power.confirmRestart": "现在重启 {name}？打开的应用会被关闭，未保存的内容会丢失。",
+    "power.confirmShutdown": "现在关闭 {name}？打开的应用会被关闭，未保存的内容会丢失。",
+    "power.failed": "{name} 拒绝了电源操作。",
+    "autoUnlock.typing": "正在自动解锁…",
+    "autoUnlock.done": "已自动解锁",
+    "autoUnlock.failed": "自动解锁失败。请手动输入密码，然后在设置里重新保存。"
   },
   "zh-Hant": {
     "toolbar.viewOnly": "觀看模式",
@@ -23,7 +39,15 @@ export const FORK_DICT = {
     "toolbar.viewOnlyOff": "觀看模式：只看畫面，不向遠端傳送任何操作",
     "viewOnly.on": "已開啟觀看模式：滑鼠、鍵盤、剪貼簿與檔案傳輸皆已暫停",
     "viewOnly.off": "已恢復控制",
-    "viewOnly.blocked": "觀看模式：已停用輸入與檔案傳輸。"
+    "viewOnly.blocked": "觀看模式：已停用輸入與檔案傳輸。",
+    "panel.restart": "重新啟動",
+    "panel.shutdown": "關機",
+    "power.confirmRestart": "現在重新啟動 {name}？開啟的應用程式會被關閉，未儲存的內容會遺失。",
+    "power.confirmShutdown": "現在關閉 {name}？開啟的應用程式會被關閉，未儲存的內容會遺失。",
+    "power.failed": "{name} 拒絕了電源操作。",
+    "autoUnlock.typing": "正在自動解鎖…",
+    "autoUnlock.done": "已自動解鎖",
+    "autoUnlock.failed": "自動解鎖失敗。請手動輸入密碼，然後在設定中重新儲存。"
   },
   "ja": {
     "toolbar.viewOnly": "閲覧モード",
@@ -31,7 +55,15 @@ export const FORK_DICT = {
     "toolbar.viewOnlyOff": "閲覧モード：画面を見るだけで、ホストに入力を送りません",
     "viewOnly.on": "閲覧モードを開始：マウス・キーボード・クリップボード・ファイル転送を停止しました",
     "viewOnly.off": "操作を再開しました",
-    "viewOnly.blocked": "閲覧モード：入力とファイル転送は無効です。"
+    "viewOnly.blocked": "閲覧モード：入力とファイル転送は無効です。",
+    "panel.restart": "再起動",
+    "panel.shutdown": "シャットダウン",
+    "power.confirmRestart": "{name} を今すぐ再起動しますか？開いているアプリは終了し、保存していない内容は失われます。",
+    "power.confirmShutdown": "{name} を今すぐシャットダウンしますか？開いているアプリは終了し、保存していない内容は失われます。",
+    "power.failed": "{name} が電源操作を拒否しました。",
+    "autoUnlock.typing": "ロックを解除しています…",
+    "autoUnlock.done": "ロックを解除しました",
+    "autoUnlock.failed": "自動ロック解除に失敗しました。パスワードを手動で入力し、設定で保存し直してください。"
   },
   "ko": {
     "toolbar.viewOnly": "보기 전용",
@@ -39,7 +71,15 @@ export const FORK_DICT = {
     "toolbar.viewOnlyOff": "보기 전용: 호스트에 입력을 보내지 않고 화면만 봅니다",
     "viewOnly.on": "보기 전용 모드 켜짐: 마우스, 키보드, 클립보드, 파일 전송이 일시 중지되었습니다",
     "viewOnly.off": "제어를 재개했습니다",
-    "viewOnly.blocked": "보기 전용 모드: 입력과 파일 전송이 비활성화되었습니다."
+    "viewOnly.blocked": "보기 전용 모드: 입력과 파일 전송이 비활성화되었습니다.",
+    "panel.restart": "다시 시작",
+    "panel.shutdown": "시스템 종료",
+    "power.confirmRestart": "지금 {name}을(를) 다시 시작할까요? 열린 앱이 종료되고 저장하지 않은 작업은 사라집니다.",
+    "power.confirmShutdown": "지금 {name}을(를) 종료할까요? 열린 앱이 종료되고 저장하지 않은 작업은 사라집니다.",
+    "power.failed": "{name}에서 전원 요청을 거부했습니다.",
+    "autoUnlock.typing": "잠금 해제 중…",
+    "autoUnlock.done": "잠금 해제됨",
+    "autoUnlock.failed": "자동 잠금 해제에 실패했습니다. 암호를 직접 입력한 뒤 설정에서 다시 저장하세요."
   },
   "de": {
     "toolbar.viewOnly": "Nur ansehen",
@@ -47,7 +87,15 @@ export const FORK_DICT = {
     "toolbar.viewOnlyOff": "Nur ansehen: keine Eingaben an den Host senden",
     "viewOnly.on": "Nur-Ansehen-Modus aktiv: Maus, Tastatur, Zwischenablage und Dateiübertragung pausiert",
     "viewOnly.off": "Steuerung fortgesetzt",
-    "viewOnly.blocked": "Nur-Ansehen-Modus: Eingaben und Dateiübertragungen sind deaktiviert."
+    "viewOnly.blocked": "Nur-Ansehen-Modus: Eingaben und Dateiübertragungen sind deaktiviert.",
+    "panel.restart": "Neustart",
+    "panel.shutdown": "Herunterfahren",
+    "power.confirmRestart": "{name} jetzt neu starten? Offene Apps werden beendet, ungespeicherte Arbeit geht verloren.",
+    "power.confirmShutdown": "{name} jetzt herunterfahren? Offene Apps werden beendet, ungespeicherte Arbeit geht verloren.",
+    "power.failed": "{name} hat die Energieanforderung abgelehnt.",
+    "autoUnlock.typing": "Entsperren…",
+    "autoUnlock.done": "Entsperrt",
+    "autoUnlock.failed": "Automatisches Entsperren fehlgeschlagen. Gib das Passwort selbst ein und speichere es in den Einstellungen neu."
   },
   "fr": {
     "toolbar.viewOnly": "Lecture seule",
@@ -55,7 +103,15 @@ export const FORK_DICT = {
     "toolbar.viewOnlyOff": "Lecture seule : regarder sans envoyer d’entrée à l’hôte",
     "viewOnly.on": "Mode lecture seule actif : souris, clavier, presse-papiers et transferts en pause",
     "viewOnly.off": "Contrôle repris",
-    "viewOnly.blocked": "Mode lecture seule : saisie et transferts de fichiers désactivés."
+    "viewOnly.blocked": "Mode lecture seule : saisie et transferts de fichiers désactivés.",
+    "panel.restart": "Redémarrer",
+    "panel.shutdown": "Éteindre",
+    "power.confirmRestart": "Redémarrer {name} maintenant ? Les apps ouvertes seront fermées et le travail non enregistré sera perdu.",
+    "power.confirmShutdown": "Éteindre {name} maintenant ? Les apps ouvertes seront fermées et le travail non enregistré sera perdu.",
+    "power.failed": "{name} a refusé la demande d’alimentation.",
+    "autoUnlock.typing": "Déverrouillage…",
+    "autoUnlock.done": "Déverrouillé",
+    "autoUnlock.failed": "Échec du déverrouillage auto. Saisissez le mot de passe, puis enregistrez-le à nouveau dans les réglages."
   },
   "es": {
     "toolbar.viewOnly": "Solo ver",
@@ -63,7 +119,15 @@ export const FORK_DICT = {
     "toolbar.viewOnlyOff": "Solo ver: mirar sin enviar entradas al host",
     "viewOnly.on": "Modo solo ver activo: ratón, teclado, portapapeles y transferencias en pausa",
     "viewOnly.off": "Control recuperado",
-    "viewOnly.blocked": "Modo solo ver: entrada y transferencias de archivos desactivadas."
+    "viewOnly.blocked": "Modo solo ver: entrada y transferencias de archivos desactivadas.",
+    "panel.restart": "Reiniciar",
+    "panel.shutdown": "Apagar",
+    "power.confirmRestart": "¿Reiniciar {name} ahora? Las apps abiertas se cerrarán y se perderá el trabajo no guardado.",
+    "power.confirmShutdown": "¿Apagar {name} ahora? Las apps abiertas se cerrarán y se perderá el trabajo no guardado.",
+    "power.failed": "{name} rechazó la solicitud de energía.",
+    "autoUnlock.typing": "Desbloqueando…",
+    "autoUnlock.done": "Desbloqueado",
+    "autoUnlock.failed": "Falló el desbloqueo automático. Escribe la contraseña y vuelve a guardarla en Ajustes."
   },
   "pt": {
     "toolbar.viewOnly": "Só visualizar",
@@ -71,6 +135,14 @@ export const FORK_DICT = {
     "toolbar.viewOnlyOff": "Só visualizar: assistir sem enviar entradas ao host",
     "viewOnly.on": "Modo só visualizar ativo: mouse, teclado, área de transferência e arquivos pausados",
     "viewOnly.off": "Controle retomado",
-    "viewOnly.blocked": "Modo só visualizar: entrada e transferências de arquivos desativadas."
+    "viewOnly.blocked": "Modo só visualizar: entrada e transferências de arquivos desativadas.",
+    "panel.restart": "Reiniciar",
+    "panel.shutdown": "Desligar",
+    "power.confirmRestart": "Reiniciar {name} agora? Os apps abertos serão fechados e o trabalho não salvo será perdido.",
+    "power.confirmShutdown": "Desligar {name} agora? Os apps abertos serão fechados e o trabalho não salvo será perdido.",
+    "power.failed": "{name} recusou o pedido de energia.",
+    "autoUnlock.typing": "Desbloqueando…",
+    "autoUnlock.done": "Desbloqueado",
+    "autoUnlock.failed": "O desbloqueio automático falhou. Digite a senha e salve-a de novo em Ajustes."
   }
 };

@@ -34,6 +34,7 @@ struct SessionDiag {
     std::string capture;
     std::string colorConvert;
     std::string error;
+    std::string audio;
     int width = 0;
     int height = 0;
     int fps = 0;
@@ -59,6 +60,7 @@ public:
                 bool direct = false, int hevcLevel = 0, int maxWidth = 0, int maxHeight = 0);
     std::shared_ptr<StreamStats> stats = std::make_shared<StreamStats>();
     SessionDiag diagnostics() const;
+    std::string audioDiagnostics() const;
     bool expired() const;
     void displayChanged();
     void sendMessage(const std::string& text);
@@ -72,6 +74,8 @@ private:
     static void onDataChannelMessageCb(void* ud, const uint8_t* data, size_t len);
 
     void configureStream(int fps, int maxBitrate);
+    void startAutoUnlock();
+    void runAutoUnlock();
     void startVideoLocked(VideoCodec codec, H264Profile h264Profile, CaptureFitPolicy fitPolicy);
     void syncAudioLocked(bool wantAudio);
 
@@ -83,6 +87,9 @@ private:
     CaptureFitPolicy fitPolicy_{};
     std::unique_ptr<VideoPipeline> video_;
     Loopback loopback_;
+    // Audio diagnostics: -1 = not negotiated yet, else bit0 viewer asked, bit1 SDP enabled.
+    std::atomic_int audioNegotiated_{-1};
+    std::atomic<uint64_t> audioSendFail_{0};
 
     int fps_, maxBitrate_, startBitrate_;
     std::atomic_bool offered_{false};
@@ -96,6 +103,9 @@ private:
     std::atomic<uint64_t> connectedAtMs_{0};
     std::atomic<uint64_t> lastKeyframeReqMs_{0};
     std::atomic<uint64_t> lastSasReqMs_{0};
+    std::atomic_bool autoUnlockStarted_{false};
+    std::atomic_bool autoUnlockCancel_{false};
+    std::thread autoUnlockThread_;
     std::atomic<uint64_t> peerEventCount_{0};
     bool timerPeriodActive_ = false;
     std::atomic<int> maxBitrateAtomic_{25000000};

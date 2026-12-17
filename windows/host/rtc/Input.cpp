@@ -256,12 +256,7 @@ void Input::receive(std::string_view message) {
         int size = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text.data(), int(text.size()), nullptr, 0);
         std::wstring chars(size, L'\0');
         MultiByteToWideChar(CP_UTF8, 0, text.data(), int(text.size()), chars.data(), size);
-        for (auto c : chars) {
-            INPUT pair[2]{};
-            for (auto& event : pair) { event.type = INPUT_KEYBOARD; event.ki.wScan = c; event.ki.dwFlags = KEYEVENTF_UNICODE; }
-            pair[1].ki.dwFlags |= KEYEVENTF_KEYUP;
-            sendInputs(2, pair);
-        }
+        sendUnicode(chars);
     } else if (type == "pointer" || type == "wheel") {
         auto xv = e["x"], yv = e["y"];
         if (!xv.isNum() || !yv.isNum()) return;
@@ -297,6 +292,19 @@ void Input::receive(std::string_view message) {
             mouseButton(static_cast<uint8_t>(button), action == "down");
         }
     }
+}
+void Input::sendUnicode(std::wstring_view chars) {
+    for (auto c : chars) {
+        INPUT pair[2]{};
+        for (auto& event : pair) { event.type = INPUT_KEYBOARD; event.ki.wScan = c; event.ki.dwFlags = KEYEVENTF_UNICODE; }
+        pair[1].ki.dwFlags |= KEYEVENTF_KEYUP;
+        sendInputs(2, pair);
+    }
+}
+void Input::typeText(std::wstring_view text) {
+    std::lock_guard lock(mutex_);
+    if (!sink_) syncDesktop();
+    sendUnicode(text);
 }
 void Input::release() {
     std::lock_guard lock(mutex_);

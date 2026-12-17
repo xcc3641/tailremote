@@ -596,6 +596,63 @@ final class HubViewModel {
 
     private var wakeFeedbackWork: [String: DispatchWorkItem] = [:]
 
+    /// Saves (or, with an empty secret, clears) the auto unlock password on a peer host.
+    func setAutoUnlock(peer: DesktopPeer, secret: String) {
+        guard peer.available, peer.autoUnlock != nil, let url = peer.url else { return }
+        let peerID = peer.id
+        wakeFeedbackWork[peerID]?.cancel()
+        Task { [weak self] in
+            guard let self else { return }
+            do {
+                let result = try await PeerDiscovery.postToPeer(url: url, path: "api/auto-unlock", body: ["secret": secret])
+                let on = (result["autoUnlock"] as? Bool) ?? !secret.isEmpty
+                self.peerWakeFeedback[peerID] = WakeFeedback(
+                    message: AppLanguage.shared.t(on ? "devices.autoUnlockOn" : "devices.autoUnlockOff"), isError: false)
+            } catch {
+                let raw = error.localizedDescription
+                self.peerWakeFeedback[peerID] = WakeFeedback(
+                    message: AppLanguage.shared.t("devices.autoUnlockFailed"), isError: true, detail: raw.isEmpty ? nil : raw)
+            }
+            self.refreshPeers(skipSync: false, background: true)
+            self.clearPeerFeedback(peerID, after: 4)
+        }
+    }
+
+    /// Hides a row's status line after a delay, optionally re-probing the peers.
+    private func clearPeerFeedback(_ peerID: String, after seconds: Double, refresh: Bool = false) {
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.peerWakeFeedback[peerID] = nil
+            if refresh { self.refreshPeers(skipSync: false, background: true) }
+        }
+        wakeFeedbackWork[peerID] = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: work)
+    }
+
+    /// Restart or shut down a peer host; the result shows in the row's status line.
+    func power(peer: DesktopPeer, action: String) {
+        guard peer.available, peer.canPower, let url = peer.url else { return }
+        let peerID = peer.id
+        wakeFeedbackWork[peerID]?.cancel()
+        peerWakeFeedback[peerID] = nil
+        Task { [weak self] in
+            guard let self else { return }
+            do {
+                try await PeerDiscovery.postToPeer(url: url, path: "api/power", body: ["action": action])
+                let key = action == "restart" ? "devices.restartSent" : "devices.shutdownSent"
+                self.peerWakeFeedback[peerID] = WakeFeedback(message: AppLanguage.shared.t(key), isError: false)
+            } catch {
+                let raw = error.localizedDescription
+                self.peerWakeFeedback[peerID] = WakeFeedback(
+                    message: AppLanguage.shared.t("devices.powerFailed"),
+                    isError: true,
+                    detail: raw.isEmpty ? nil : raw
+                )
+            }
+            self.clearPeerFeedback(peerID, after: 5, refresh: true)
+        }
+    }
+
     func wake(peer: DesktopPeer) {
         guard !peer.available, !peer.lan.isEmpty, !wakingPeerIDs.contains(peer.id) else { return }
         let peerID = peer.id

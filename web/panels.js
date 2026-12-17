@@ -560,6 +560,19 @@ export function installPanels({
         closePanel();
       };
       content.append(cadBtn);
+      for (const [action, label, confirmKey] of [
+        ['restart', 'panel.restart', 'power.confirmRestart'],
+        ['shutdown', 'panel.shutdown', 'power.confirmShutdown'],
+      ]) {
+        const powerBtn = el('button', t(label), 'panelActionBtn');
+        powerBtn.type = 'button';
+        powerBtn.onclick = () => {
+          if (!window.confirm(t(confirmKey, { name: getHost()?.name || '' }))) return;
+          input?.sendPower?.(action);
+          closePanel();
+        };
+        content.append(powerBtn);
+      }
     }
     const details = el('details');
     const summary = el('summary', t('panel.advanced'));

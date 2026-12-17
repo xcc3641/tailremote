@@ -409,6 +409,15 @@ export function initSession({
               directionSwitched();
               return;
             }
+            if (msg?.type === 'auto-unlock' && current === session) {
+              const key = { typing: 'autoUnlock.typing', done: 'autoUnlock.done', failed: 'autoUnlock.failed' }[msg.state];
+              if (key) getTransfer?.()?.showToast(t(key), msg.state === 'failed' ? 6000 : 3000);
+              return;
+            }
+            if (msg?.type === 'power-result' && current === session) {
+              if (msg.ok === false) getTransfer?.()?.showToast(t('power.failed', { name: getHost()?.name || '' }), 5000);
+              return;
+            }
             if (msg?.type === 'sas-result' && current === session) {
               if (msg.ok === false) getTransfer?.()?.showToast(t('sas.requiresUnlock'), 5000);
               return;
@@ -508,6 +517,14 @@ export function initSession({
               if (startupRecoveryAttempts < 2) {
                 startupRecoveryAttempts++;
                 clearAutoReconnect(false);
+                connect();
+              } else if (getPrefs()?.codec === 'auto' && !hevcAutoFallback && hostSupportsH264) {
+                // Nothing arrived at all (e.g. host capture fell back to software, which cannot encode HEVC):
+                // try H264 once before giving up.
+                hevcAutoFallback = true;
+                startupRecoveryAttempts = 0;
+                clearAutoReconnect(false);
+                getTransfer?.()?.showToast(t('net.switchedH264'), 6000);
                 connect();
               } else {
                 stopSession();

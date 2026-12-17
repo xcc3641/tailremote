@@ -112,7 +112,10 @@ if(MSVC)
         set(_src_path "${_src_dir}/${_src}")
       endif()
       get_filename_component(_name "${_src_path}" NAME)
-      if(_name IN_LIST _tv_hot_tus)
+      if(_name STREQUAL "TailOpus.c")
+        # MSVC /O1 miscompiles the CELT encoder into an endless loop on the first frames; /O2 is correct.
+        set_source_files_properties("${_src_path}" TARGET_DIRECTORY ${_tgt} PROPERTIES COMPILE_OPTIONS "$<$<CONFIG:Release>:/Ob1>;$<$<CONFIG:Release>:/O2>")
+      elseif(_name IN_LIST _tv_hot_tus)
         set_source_files_properties("${_src_path}" TARGET_DIRECTORY ${_tgt} PROPERTIES COMPILE_OPTIONS "$<$<CONFIG:Release>:/Ob1>")
       else()
         set_source_files_properties("${_src_path}" TARGET_DIRECTORY ${_tgt} PROPERTIES COMPILE_OPTIONS "$<$<CONFIG:Release>:/Ob0>")
@@ -135,6 +138,7 @@ add_library(host STATIC
   host/Preferences.cpp
   host/Peer.cpp
   host/Service.cpp
+  host/AutoUnlock.cpp
   host/cli/Cli.cpp
   host/cli/CliStatus.cpp
   host/cli/CliService.cpp

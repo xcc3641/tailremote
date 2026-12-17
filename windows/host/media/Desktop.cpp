@@ -11,6 +11,15 @@
 #include <iterator>
 #include <utility>
 
+namespace {
+// Debug switch: HKLM\SOFTWARE\TailRemote ForceSoftwareCapture=1 forces the GDI software path.
+bool forceSoftwareCaptureForDebug() {
+    DWORD value = 0, size = sizeof(value);
+    return RegGetValueW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\TailRemote", L"ForceSoftwareCapture",
+                        RRF_RT_REG_DWORD, nullptr, &value, &size) == ERROR_SUCCESS && value != 0;
+}
+} // namespace
+
 namespace tv {
 Desktop::~Desktop() {
     releaseSoftwareGdi();
@@ -376,7 +385,7 @@ bool Desktop::init(const Display& display, std::string* err, int targetWidth, in
 
     ComPtr<IDXGIAdapter1> captureAdapter = display.adapter;
     DXGI_ADAPTER_DESC1 adapter{};
-    bool isSoftwareAdapter = !captureAdapter;
+    bool isSoftwareAdapter = !captureAdapter || forceSoftwareCaptureForDebug();
     if (captureAdapter) {
         if (FAILED(captureAdapter->GetDesc1(&adapter))) {
             isSoftwareAdapter = true;

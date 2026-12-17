@@ -28,6 +28,8 @@ bool Loopback::start(PacketCallback onPacket) {
         };
         auto checkAudio = [&](HRESULT hr, const char* op) -> bool {
             if (SUCCEEDED(hr)) return true;
+            errOp_.store(op);
+            errHr_.store(static_cast<long>(hr));
             std::fprintf(stderr, "WASAPI: %s\n", formatHr(hr, op).c_str());
             return false;
         };
@@ -61,6 +63,7 @@ bool Loopback::start(PacketCallback onPacket) {
                     ComPtr<IMMDevice> speaker;
                     ComPtr<IAudioClient> audio;
                     ComPtr<IAudioCaptureClient> capture;
+                    stage_.store(1);
 
                     if (checkAudio(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, IID_PPV_ARGS(&endpoints)), "Audio endpoints") &&
                         checkAudio(endpoints->GetDefaultAudioEndpoint(eRender, eConsole, &speaker), "Default speaker") &&
@@ -71,6 +74,7 @@ bool Loopback::start(PacketCallback onPacket) {
                         checkAudio(audio->GetService(IID_PPV_ARGS(&capture)), "Loopback capture service") &&
                         checkAudio(audio->Start(), "Start system audio")) {
                         signalReady(true);
+                        stage_.store(2);
                         pending.clear();
 
                         while (!stop.stop_requested()) {
@@ -81,6 +85,8 @@ bool Loopback::start(PacketCallback onPacket) {
                             DWORD flags = 0;
                             if (!checkAudio(capture->GetBuffer(&data, &size, &flags, nullptr, nullptr), "Read system audio")) break;
                             const size_t samples = size_t(size) * 2;
+                            packets_.fetch_add(1, std::memory_order_relaxed);
+                            if (flags & AUDCLNT_BUFFERFLAGS_SILENT) silent_.fetch_add(1, std::memory_order_relaxed);
                             if (flags & AUDCLNT_BUFFERFLAGS_SILENT) {
                                 pending.insert(pending.end(), samples, 0);
                             } else {
@@ -102,6 +108,7 @@ bool Loopback::start(PacketCallback onPacket) {
                                 }
                                 int encoded = tailopus_encode_i16(encoder, pending.data() + used, int(kFrameSamples),
                                                                   opusBuf, int(sizeof(opusBuf)));
+                                if (encoded > 0) frames_.fetch_add(1, std::memory_order_relaxed);
                                 if (encoded > 0 && onPacket) {
                                     onPacket(opusBuf, static_cast<size_t>(encoded), rtpTs48k);
                                 }
@@ -114,6 +121,7 @@ bool Loopback::start(PacketCallback onPacket) {
                         }
                         audio->Stop();
                     } else {
+                        stage_.store(3);
                         signalReady(true);
                     }
                 }
@@ -124,6 +132,7 @@ bool Loopback::start(PacketCallback onPacket) {
         signalReady(false);
         if (encoder) tailopus_destroy(encoder);
         running_.store(false, std::memory_order_release);
+        stage_.store(0);
         if (SUCCEEDED(init)) CoUninitialize();
     });
     WaitForSingleObject(readyEvent, INFINITE);
