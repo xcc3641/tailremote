@@ -1,4 +1,6 @@
-export const I18N_VERSION = '40728559a301';
+import { FORK_DICT } from './i18n-fork.js';
+
+export const I18N_VERSION = '71447acfe6fd';
 
 export const SUPPORTED_LOCALES = [
   'en',
@@ -82,12 +84,6 @@ const EN_DICT = {
   "toolbar.mouse": "Mouse",
   "toolbar.mouseAria": "Toggle mouse buttons",
   "toolbar.keys": "Keys",
-  "toolbar.viewOnly": "View only",
-  "toolbar.viewOnlyOn": "View-only mode is on. Click to resume control",
-  "toolbar.viewOnlyOff": "View only: watch without sending any input to the host",
-  "viewOnly.on": "View-only mode on: mouse, keyboard, clipboard and file transfers are paused",
-  "viewOnly.off": "Control resumed",
-  "viewOnly.blocked": "View-only mode: input and file transfers are disabled.",
   "toolbar.fullscreen": "Full screen",
   "toolbar.exitFullscreen": "Exit full screen",
   "toolbar.fullscreenAria": "Toggle full screen",
@@ -320,7 +316,8 @@ if (currentLang !== 'en') {
 
 export function t(key, vars) {
   const table = packs[currentLang];
-  let text = (table && table[key]) ?? (Object.prototype.hasOwnProperty.call(EN_DICT, key) ? EN_DICT[key] : key);
+  let text = (table && table[key]) ?? FORK_DICT[currentLang]?.[key] ?? FORK_DICT.en[key] ??
+    (Object.prototype.hasOwnProperty.call(EN_DICT, key) ? EN_DICT[key] : key);
   if (vars) {
     for (const [k, v] of Object.entries(vars)) {
       text = text.replaceAll('{' + k + '}', String(v));
