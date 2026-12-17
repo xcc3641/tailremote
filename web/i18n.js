@@ -1,4 +1,6 @@
-export const I18N_VERSION = '6a4dfe58fde5';
+import { FORK_DICT } from './i18n-fork.js';
+
+export const I18N_VERSION = '71447acfe6fd';
 
 export const SUPPORTED_LOCALES = [
   'en',
@@ -82,20 +84,6 @@ const EN_DICT = {
   "toolbar.mouse": "Mouse",
   "toolbar.mouseAria": "Toggle mouse buttons",
   "toolbar.keys": "Keys",
-  "toolbar.viewOnly": "View only",
-  "toolbar.viewOnlyOn": "View-only mode is on. Click to resume control",
-  "toolbar.viewOnlyOff": "View only: watch without sending any input to the host",
-  "viewOnly.on": "View-only mode on: mouse, keyboard, clipboard and file transfers are paused",
-  "viewOnly.off": "Control resumed",
-  "gameMode.on": "Game mode on. ⌥+Esc exits, ⌥+= / ⌥+- change mouse sensitivity",
-  "gameMode.off": "Game mode off",
-  "gameMode.click": "Click the screen to enter game mode",
-  "gameMode.sensitivity": "Mouse sensitivity {value}×",
-  "toolbar.game": "Game",
-  "game.enter": "Enter game mode",
-  "game.sensitivity": "Mouse sensitivity",
-  "game.exitHint": "To leave game mode press ⌥+Esc (or Esc).",
-  "viewOnly.blocked": "View-only mode: input and file transfers are disabled.",
   "toolbar.fullscreen": "Full screen",
   "toolbar.exitFullscreen": "Exit full screen",
   "toolbar.fullscreenAria": "Toggle full screen",
@@ -120,14 +108,6 @@ const EN_DICT = {
   "panel.on": "On",
   "panel.sendCad": "Send Ctrl+Alt+Del",
   "sas.requiresUnlock": "Enable Remote Unlock in the Windows TailRemote app to send Ctrl+Alt+Del.",
-  "panel.restart": "Restart",
-  "panel.shutdown": "Shut down",
-  "power.confirmRestart": "Restart {name} now? Open apps will close and unsaved work will be lost.",
-  "power.confirmShutdown": "Shut down {name} now? Open apps will close and unsaved work will be lost.",
-  "power.failed": "{name} refused the power request.",
-  "autoUnlock.typing": "Unlocking…",
-  "autoUnlock.done": "Unlocked",
-  "autoUnlock.failed": "Auto unlock failed. Type the password yourself, then save it again in Settings.",
   "panel.advanced": "Advanced & diagnostics",
   "panel.codec": "Codec",
   "panel.automatic": "Automatic",
@@ -336,7 +316,8 @@ if (currentLang !== 'en') {
 
 export function t(key, vars) {
   const table = packs[currentLang];
-  let text = (table && table[key]) ?? (Object.prototype.hasOwnProperty.call(EN_DICT, key) ? EN_DICT[key] : key);
+  let text = (table && table[key]) ?? FORK_DICT[currentLang]?.[key] ?? FORK_DICT.en[key] ??
+    (Object.prototype.hasOwnProperty.call(EN_DICT, key) ? EN_DICT[key] : key);
   if (vars) {
     for (const [k, v] of Object.entries(vars)) {
       text = text.replaceAll('{' + k + '}', String(v));

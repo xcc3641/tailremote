@@ -380,3 +380,19 @@ test('all 8 external locale JSON packs load and apply cleanly', async () => {
     },
   );
 });
+
+test('fork-only strings resolve per locale and fall back to English', async () => {
+  await withEnv(
+    {
+      languages: ['en-US'],
+      fetchImpl: async () => ({ ok: true, json: async () => ({ 'conn.connect': '连接' }) }),
+    },
+    async ({ mod }) => {
+      await mod.initLanguage();
+      assert.equal(mod.t('viewOnly.off'), 'Control resumed');
+      assert.equal(await mod.setLocale('zh-Hans'), true);
+      assert.equal(mod.t('viewOnly.off'), '已恢复控制');
+      assert.equal(mod.t('conn.connect'), '连接');
+    },
+  );
+});
