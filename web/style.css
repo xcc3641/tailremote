@@ -2057,3 +2057,38 @@ body.touch-mode #viewer:has(#mouseDock:not([hidden]):not(.dock-hidden)) #transfe
     transition-delay: 0s !important;
   }
 }
+
+/* Status notices sit centered just below the toolbar (top is set from the toolbar in notice.js). */
+#notice {
+  position: absolute;
+  z-index: 3;
+  top: 64px;
+  left: 50%;
+  max-width: min(600px, calc(100% - 28px));
+  padding: 7px 14px;
+  border-radius: 16px;
+  background: rgba(18, 18, 22, 0.78);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.36);
+  color: #f4f4f5;
+  font-size: 12.5px;
+  line-height: 1.4;
+  text-align: center;
+  opacity: 0;
+  transform: translate3d(-50%, -4px, 0);
+  pointer-events: none;
+  transition: opacity 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#notice.visible {
+  opacity: 1;
+  transform: translate3d(-50%, 0, 0);
+}
+@media (prefers-reduced-motion: reduce) {
+  #notice {
+    transform: translate3d(-50%, 0, 0);
+    transition: opacity 0.12s linear;
+  }
+}

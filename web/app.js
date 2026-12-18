@@ -6,6 +6,7 @@ import { createZoom, createDesktopView } from './zoom.js';
 import { installInput } from './input.js';
 import { installTransfer } from './transfer.js';
 import { installMobileUI } from './mobile-ui.js';
+import { showNotice } from './notice.js';
 import { installPanels } from './panels.js';
 import { isViewOnly, setViewOnly } from './view-only.js';
 import { installWindowBounds } from './window-bounds.js';
@@ -620,7 +621,7 @@ function startViewer() {
     cancelPending: () => current?.sendInput.cancelPending?.(),
     onBeforePaste: transfer.syncClipboardBeforePaste,
     onRemoteClipboardAction: transfer.noteRemoteClipboardAction,
-    onGameMode: (state, vars) => transfer.showToast(t(`gameMode.${state}`, vars), state === 'click' ? 4000 : 2500),
+    onGameMode: (state, vars) => showNotice(t(`gameMode.${state}`, vars), state === 'click' ? 4000 : 2500),
   });
   panels = installPanels({
     panel,
@@ -653,7 +654,7 @@ function startViewer() {
     clearHideTimer: () => clearTimeout(hideTimer),
     onHostUpdate: receiveHostUpdate,
     onCodecChange: resetHevcAutoFallback,
-    showToast: (msg, ms) => transfer.showToast(msg, ms),
+    showToast: showNotice,
     restoreStageFocus,
   });
   displaySwitcher = installDisplaySwitcher({
@@ -700,7 +701,7 @@ function startViewer() {
     setViewOnly(next);
     refreshViewOnly();
     refreshTouchMode();
-    transfer.showToast(next ? t('viewOnly.on') : t('viewOnly.off'), 2500);
+    showNotice(next ? t('viewOnly.on') : t('viewOnly.off'), 2500);
   };
   refreshViewOnly();
 
