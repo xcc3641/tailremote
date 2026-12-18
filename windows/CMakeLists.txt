@@ -7,6 +7,8 @@ else()
   set(TV_NUMERIC_VERSION "2.0.0")
 endif()
 project(TailRemoteWindows VERSION ${TV_NUMERIC_VERSION} LANGUAGES C CXX RC)
+# Full version text (e.g. 2.2.0+1218.234b473) for the ProductVersion string the panel shows.
+set(TV_VERSION_LABEL "${_tv_ver}")
 function(tv_add_version_rc target desc internal orig)
   set(TV_FILE_DESCRIPTION "${desc}")
   set(TV_INTERNAL_NAME "${internal}")

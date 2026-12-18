@@ -519,7 +519,7 @@ void render(bool forceLayout) {
         needLayout = true;
     }
 
-    set(FooterVersion, L"v" + tv::i18n::toWide(tv::updater::currentVersion()));
+    set(FooterVersion, L"v" + tv::i18n::toWide(tv::updater::displayVersion()));
     const bool nextFooterIcon = dialogs.updateApplyBusy || model.updateState != "idle";
     if (!c.initialized || nextFooterIcon != c.footerIcon) {
         c.footerIcon = nextFooterIcon;

@@ -82,6 +82,10 @@ daemon_plist="${bundle_id}.daemon.plist"
 rm -rf "$app/Contents/Frameworks"
 mkdir -p "$app/Contents/"{MacOS,Resources,Library/LaunchDaemons}
 cp Packaging/Info.plist "$app/Contents/Info.plist"
+# Self-built: show "<upstream tag>+<MMDD>.<commit>" so the footer says exactly which build is installed.
+build_version="$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null | sed 's/^v//')"
+build_version="${build_version:-0.0.0}+$(date +%m%d).$(git rev-parse --short HEAD)$(git diff --quiet HEAD -- . ../web 2>/dev/null || echo .dirty)"
+/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $build_version" "$app/Contents/Info.plist"
 rm -f "$app/Contents/Resources/Assets.car"
 cp Packaging/TailRemote.icns "$app/Contents/Resources/"
 rm -f "$app/Contents/Library/LaunchDaemons/"*.daemon.plist
