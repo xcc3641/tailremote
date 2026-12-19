@@ -169,6 +169,11 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
   }
   function emitKey(action, code, flags = 0, repeat = false) {
     if (!code || code === 'Unidentified') return false;
+    // Mac keyboard driving Windows: left ⌘ acts as Ctrl so ⌘C/⌘V/⌘Z work; right ⌘ stays the Windows key.
+    if (isMacClient && !touchViewer && getHost?.()?.platform === 'windows') {
+      if (code === 'MetaLeft') code = 'ControlLeft';
+      if ((flags & 8) && !wireHeld.has('MetaRight')) flags = (flags & ~8) | 2;
+    }
     const bit = modifierBits[code] || 0;
     const caps = flags & 16;
     if (action === 'up') {
