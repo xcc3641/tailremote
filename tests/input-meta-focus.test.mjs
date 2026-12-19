@@ -403,6 +403,7 @@ test('closing settings panel delegates focus restoration and does not steal focu
     updateButton: { ...noopBtn },
     displayButton: { ...noopBtn },
     qualityButton: { ...noopBtn },
+    gameButton: { ...noopBtn },
   };
   globalThis.document = {
     body: { tagName: 'BODY' },

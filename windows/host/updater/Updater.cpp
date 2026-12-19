@@ -123,6 +123,25 @@ std::string currentVersion() {
     return "1.0.0";
 }
 
+std::string displayVersion() {
+    auto self = detail::selfExecutablePath();
+    DWORD handle = 0;
+    DWORD size = self.empty() ? 0 : GetFileVersionInfoSizeW(self.c_str(), &handle);
+    if (size > 0) {
+        std::vector<uint8_t> buf(size);
+        wchar_t* text = nullptr;
+        UINT len = 0;
+        if (GetFileVersionInfoW(self.c_str(), 0, size, buf.data()) &&
+            VerQueryValueW(buf.data(), L"\\StringFileInfo\\040904b0\\ProductVersion",
+                           reinterpret_cast<void**>(&text), &len) && text && len > 1) {
+            std::string out;
+            for (const wchar_t* p = text; *p; ++p) out.push_back(*p < 0x80 ? char(*p) : '?');
+            if (!out.empty()) return out;
+        }
+    }
+    return currentVersion();
+}
+
 bool isNewerVersion(const std::string& remote, const std::string& current) {
     auto r = parseSemVer(remote);
     auto c = parseSemVer(current);

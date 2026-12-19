@@ -242,6 +242,7 @@ void registerCommonRoutes(http::Server& srv, bool isDirect, const bool& test,
                .set("launchAtLogin", launchAtLogin())
                .set("remoteUnlock", serviceInstalled())
                .set("autoUnlockAvailable", autoUnlockAvailable())
+               .set("autoUnlockStage", autoUnlockStage())
                .set("autoUnlock", autoUnlockConfigured())
                .set("displayModes", physicalModes)
                .set("virtualDisplays", physicalModes)

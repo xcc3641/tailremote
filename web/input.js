@@ -19,7 +19,7 @@ const buttonBits = [1, 4, 2, 8, 16];
 const isMetaCode = (code) => code === 'MetaLeft' || code === 'MetaRight';
 const clamp = (n) => Math.max(0, Math.min(1, n));
 
-export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboard, send, cancelPending, mode, getHost, onBeforePaste, onRemoteClipboardAction }) {
+export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboard, send, cancelPending, mode, getHost, onBeforePaste, onRemoteClipboardAction, onGameMode }) {
   const rawTransmit = send;
   let wireButtons = 0;
   function transmit(event) {
@@ -169,6 +169,11 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
   }
   function emitKey(action, code, flags = 0, repeat = false) {
     if (!code || code === 'Unidentified') return false;
+    // Mac keyboard driving Windows: left ⌘ acts as Ctrl so ⌘C/⌘V/⌘Z work; right ⌘ stays the Windows key.
+    if (isMacClient && !touchViewer && getHost?.()?.platform === 'windows') {
+      if (code === 'MetaLeft') code = 'ControlLeft';
+      if ((flags & 8) && !wireHeld.has('MetaRight')) flags = (flags & ~8) | 2;
+    }
     const bit = modifierBits[code] || 0;
     const caps = flags & 16;
     if (action === 'up') {
@@ -299,9 +304,72 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
     renderCursor();
   }
 
+  // Game mode: the pointer is locked to the stage and only relative motion and bare clicks are sent.
+  const gameMode = () => document.pointerLockElement === stage;
+  let gameModeArmed = false;
+  const SENSITIVITY_KEY = 'tailremote.gameSensitivity';
+  let gameSensitivity = Number(globalThis.localStorage?.getItem(SENSITIVITY_KEY)) || 2;
+  function adjustSensitivity(factor) {
+    setGameSensitivity(gameSensitivity * factor);
+    onGameMode?.('sensitivity', { value: gameSensitivity });
+  }
+  function lockPointer() {
+    // Without a recent user gesture the lock is refused; ask for a click instead.
+    const failed = () => { if (gameModeArmed && !gameMode()) onGameMode?.('click'); };
+    let request;
+    try { request = stage.requestPointerLock({ unadjustedMovement: true }); } catch { request = null; }
+    request?.catch?.((error) => {
+      if (error?.name !== 'NotSupportedError') return failed();
+      let retry;
+      try { retry = stage.requestPointerLock(); } catch { retry = null; }
+      retry?.catch?.(failed);
+    });
+  }
+  function exitGameMode() {
+    releaseAll();
+    gameModeArmed = false;
+    if (gameMode()) document.exitPointerLock();
+  }
+  function enterGameMode() {
+    releaseAll();
+    gameModeArmed = true;
+    lockPointer();
+  }
+  function toggleGameMode() {
+    if (gameMode()) exitGameMode();
+    else enterGameMode();
+  }
+  function setGameSensitivity(value) {
+    gameSensitivity = Math.round(Math.min(16, Math.max(0.25, Number(value) || 1)) * 100) / 100;
+    globalThis.localStorage?.setItem(SENSITIVITY_KEY, String(gameSensitivity));
+  }
+  document.addEventListener('pointerlockchange', () => {
+    const on = gameMode();
+    if (on) gameModeArmed = false;
+    onGameMode?.(on ? 'on' : 'off');
+  });
+  function gameButton(action, button, flags) {
+    if (action === 'down') state.buttons |= buttonBits[button];
+    else state.buttons &= ~buttonBits[button];
+    send({ type: 'pointer', action, button, buttons: state.buttons, modifiers: flags });
+  }
+
   // Mouse events supply the OS multi-click count. Keep a drag active across the video edges.
   stage.addEventListener('mousedown', (event) => {
     if (event.button === 3 || event.button === 4) event.preventDefault();
+    if (gameModeArmed && !gameMode()) {
+      // Pointer lock needs a user gesture; this click only enters game mode.
+      event.preventDefault();
+      gameModeArmed = false;
+      lockPointer();
+      return;
+    }
+    if (gameMode()) {
+      if (!buttonBits[event.button]) return;
+      event.preventDefault();
+      gameButton('down', event.button, modifiers(event));
+      return;
+    }
     const p = pointAt(event.clientX, event.clientY);
     if (!p || !buttonBits[event.button]) return;
     event.preventDefault();
@@ -310,6 +378,18 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
     pointer('down', event.button, modifiers(event), event.detail);
   });
   window.addEventListener('mousemove', (event) => {
+    if (gameMode()) {
+      if (event.movementX || event.movementY) {
+        send({
+          type: 'pointer',
+          action: 'rel',
+          dx: event.movementX * gameSensitivity,
+          dy: event.movementY * gameSensitivity,
+          modifiers: modifiers(event),
+        });
+      }
+      return;
+    }
     updateHudAvoidance(event.clientX, event.clientY);
     if (!state.buttons && !stage.contains(event.target)) return;
     const p = pointAt(event.clientX, event.clientY, Boolean(state.buttons));
@@ -327,6 +407,10 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
       return;
     }
     event.preventDefault();
+    if (gameMode()) {
+      gameButton('up', event.button, modifiers(event));
+      return;
+    }
     state.pos = pointAt(event.clientX, event.clientY, true) || state.pos;
     pointer('up', event.button, modifiers(event), event.detail);
   });
@@ -373,6 +457,12 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
     (event) => {
       if (event.defaultPrevented) return;
       if (event.ctrlKey) event.preventDefault();
+      if (gameMode()) {
+        event.preventDefault();
+        const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? stage.clientHeight : 1;
+        send({ type: 'wheel', dx: event.deltaX * unit, dy: event.deltaY * unit, modifiers: modifiers(event) });
+        return;
+      }
       const p = pointAt(event.clientX, event.clientY);
       if (!p) return;
       event.preventDefault();
@@ -425,6 +515,24 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
     // View-only: leave keys to the browser; nothing is forwarded to the host.
     if (isViewOnly()) return;
     const down = event.type === 'keydown';
+    // Option/Alt+G toggles game mode and Option/Alt+Esc leaves it; neither reaches the host,
+    // where Alt+Esc would switch windows.
+    if ((event.code === 'KeyG' || event.code === 'Escape') && event.altKey && !event.ctrlKey && !event.metaKey &&
+        !event.shiftKey && getHost?.()?.platform === 'windows') {
+      event.preventDefault();
+      if (down && !event.repeat) {
+        if (event.code === 'KeyG') toggleGameMode();
+        else exitGameMode();
+      }
+      return;
+    }
+    // Option/Alt+= and Option/Alt+- tune game-mode mouse sensitivity.
+    if ((event.code === 'Equal' || event.code === 'Minus') && event.altKey && !event.ctrlKey && !event.metaKey &&
+        gameMode()) {
+      event.preventDefault();
+      if (down) adjustSensitivity(event.code === 'Equal' ? 1.25 : 0.8);
+      return;
+    }
     const raw = rawKeyCode(event);
     let code;
     if (down) {
@@ -632,6 +740,11 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
   });
   return {
     releaseAll,
+    enterGameMode,
+    setGameSensitivity,
+    get gameSensitivity() {
+      return gameSensitivity;
+    },
     sendSas,
     sendPower,
     openSoftKeyboard,

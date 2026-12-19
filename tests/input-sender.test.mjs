@@ -449,3 +449,37 @@ test('inputSender forwards repeated edge-pinned moves while deduplicating interi
   }
   send.cancelPending();
 });
+
+test('inputSender encodes game-mode relative moves and bare clicks without coordinates', () => {
+  const frames = [];
+  const channel = {
+    readyState: 'open',
+    bufferedAmount: 0,
+    send(data) {
+      frames.push(new Uint8Array(data.slice ? data.slice(0) : data));
+    },
+  };
+  const send = inputSender(channel);
+
+  send({ type: 'pointer', action: 'rel', dx: -5, dy: 12, modifiers: 4 });
+  send({ type: 'pointer', action: 'rel', dx: 0.4, dy: 0, modifiers: 0 });
+  send({ type: 'pointer', action: 'rel', dx: 0.7, dy: 0, modifiers: 0 });
+  send({ type: 'pointer', action: 'rel', dx: 90000, dy: 0, modifiers: 0 });
+  send({ type: 'pointer', action: 'rel', dx: 0.95, dy: 0, modifiers: 0 });
+  send({ type: 'pointer', action: 'down', button: 2, buttons: 2, modifiers: 0 });
+  send({ type: 'pointer', action: 'up', button: 2, buttons: 0, modifiers: 0 });
+
+  const rel = (f) => {
+    const v = new DataView(f.buffer, f.byteOffset, f.byteLength);
+    return { tag: f[0], mods: f[1], dx: v.getInt16(2, true), dy: v.getInt16(4, true), len: f.length };
+  };
+  assert.equal(frames.length, 6);
+  assert.deepEqual(rel(frames[0]), { tag: 0x07, mods: 4, dx: -5, dy: 12, len: 6 });
+  // Sub-pixel motion accumulates instead of being lost.
+  assert.deepEqual(rel(frames[1]), { tag: 0x07, mods: 0, dx: 1, dy: 0, len: 6 });
+  assert.equal(rel(frames[2]).dx, 32767);
+  // Overflow past int16 is dropped, only the sub-pixel remainder carries.
+  assert.equal(rel(frames[3]).dx, 1);
+  assert.deepEqual([...frames[4]], [0x02, 0, 2]);
+  assert.deepEqual([...frames[5]], [0x03, 0, 2]);
+});

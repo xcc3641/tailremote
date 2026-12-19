@@ -20,6 +20,8 @@
     <link rel="modulepreload" href="/input.js" />
     <link rel="modulepreload" href="/input-sender.js" />
     <link rel="modulepreload" href="/mobile-ui.js" />
+    <link rel="modulepreload" href="/notice.js" />
+    <link rel="modulepreload" href="/privacy.js" />
     <link rel="modulepreload" href="/panels.js" />
     <link rel="modulepreload" href="/transfer.js" />
     <link rel="modulepreload" href="/transfer-clipboard.js" />
@@ -220,6 +222,20 @@
           </svg>
           <span class="btnLabel" data-i18n="toolbar.viewOnly">View only</span>
         </button>
+        <button id="gameButton" hidden aria-haspopup="dialog" aria-expanded="false">
+          <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4.5 4.75h7a3 3 0 0 1 2.9 3.75l-.7 2.6a1.6 1.6 0 0 1-2.7.7L9.6 10.4H6.4l-1.4 1.4a1.6 1.6 0 0 1-2.7-.7l-.7-2.6A3 3 0 0 1 4.5 4.75Z" />
+            <path d="M5 6.75v2M4 7.75h2M10.75 7.25h.01M12 8.5h.01" />
+          </svg>
+          <span class="btnLabel" data-i18n="toolbar.game">Game</span>
+        </button>
+        <button id="privacyButton" hidden aria-pressed="false">
+          <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="3" width="12" height="8" rx="1.5" />
+            <path d="M6 13.5h4M3 13 13 2" />
+          </svg>
+          <span class="btnLabel" data-i18n="toolbar.privacy">Privacy screen</span>
+        </button>
         <button id="mouseButton" class="touch-only" aria-pressed="false" aria-label="Toggle mouse buttons" data-i18n-aria="toolbar.mouseAria">
           <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="4" y="2" width="8" height="12" rx="4" />
@@ -248,6 +264,7 @@
           <span class="btnLabel" data-i18n="toolbar.fullscreen">Full screen</span>
         </button>
       </nav>
+      <div id="notice" role="status" aria-live="polite" hidden></div>
       <button id="revealBar" aria-label="Show controls" title="Show controls" data-i18n-aria="toolbar.showControls" data-i18n-title="toolbar.showControls"></button>
       <textarea
         id="softKeyboard"

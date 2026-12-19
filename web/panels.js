@@ -517,6 +517,31 @@ export function installPanels({
     });
   }
 
+  $('gameButton').onclick = () => {
+    if (!openPanel(t('toolbar.game'), $('gameButton'))) return;
+    const enter = el('button', t('game.enter'), 'panelActionBtn');
+    enter.type = 'button';
+    enter.disabled = isViewOnly();
+    enter.onclick = () => {
+      closePanel();
+      input.enterGameMode();
+    };
+    const row = el('label', null, 'field');
+    const value = el('span', `${input.gameSensitivity}×`);
+    const slider = el('input');
+    slider.type = 'range';
+    slider.min = '0.5';
+    slider.max = '8';
+    slider.step = '0.25';
+    slider.value = String(input.gameSensitivity);
+    slider.oninput = () => {
+      input.setGameSensitivity(slider.value);
+      value.textContent = `${input.gameSensitivity}×`;
+    };
+    row.append(el('span', t('game.sensitivity')), slider, value);
+    content.append(enter, row, el('p', t('game.exitHint'), 'sub'));
+  };
+
   $('qualityButton').onclick = () => {
     if (!openPanel(t('toolbar.stream'), $('qualityButton'))) return;
     const prefs = getPrefs();

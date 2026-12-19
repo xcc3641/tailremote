@@ -188,9 +188,13 @@ void Input::receiveBinary(const uint8_t* data, size_t len) {
     }
     case 0x02:   // mousedown: type(u8=2), mods(u8), button(u8), x(u16), y(u16), seq(u32)
     case 0x03: { // mouseup:   type(u8=3), mods(u8), button(u8), x(u16), y(u16), seq(u32)
-        if (len != 11) return;
+        if (len != 11 && len != 3) return;
         const uint8_t button = data[2];
         if (button >= kMouseButtonCount) return;
+        if (len == 3) { // game mode: click where the cursor already is
+            mouseButton(button, tag == 0x02);
+            break;
+        }
         const uint16_t xRaw = readLE16(data + 3);
         const uint16_t yRaw = readLE16(data + 5);
         const uint32_t seq = readLE32(data + 7);
@@ -223,6 +227,13 @@ void Input::receiveBinary(const uint8_t* data, size_t len) {
         const auto dx = LONG(std::clamp(static_cast<double>(dxRaw), -2000., 2000.));
         if (dy) mouse(MOUSEEVENTF_WHEEL, 0, 0, dy);
         if (dx) mouse(MOUSEEVENTF_HWHEEL, 0, 0, dx);
+        break;
+    }
+    case 0x07: { // relative move (game mode): type(u8=7), mods(u8), dx(i16), dy(i16)
+        if (len != 6) return;
+        const auto dx = static_cast<int16_t>(readLE16(data + 2));
+        const auto dy = static_cast<int16_t>(readLE16(data + 4));
+        if (dx || dy) mouse(MOUSEEVENTF_MOVE, dx, dy);
         break;
     }
     case 0x05:   // keydown: type(u8=5), mods(u8), repeat(u8), codeLen(u8), utf8(code)

@@ -1,5 +1,6 @@
 #include "Session.h"
 #include "AutoUnlock.h"
+#include "PrivacyScreen.h"
 #include "Json.h"
 #include "Service.h"
 #include "TailHTTP.h"
@@ -93,6 +94,8 @@ Session::~Session() {
         tailrtc_destroy(transport_);
         transport_ = nullptr;
     }
+    // After the transport is gone no message can turn it back on.
+    if (privacy_.exchange(false)) releasePrivacyScreen();
     input_.release();
     if (timerPeriodActive_) {
         timeEndPeriod(1);
@@ -143,7 +146,7 @@ void Session::onDataChannelMessageCb(void* ud, const uint8_t* data, size_t len) 
     if (!data || len == 0) return;
     self->peerEventCount_.fetch_add(1, std::memory_order_relaxed);
     if (data[0] != '{') {
-        if (data[0] >= 0x01 && data[0] <= 0x06) {
+        if (data[0] >= 0x01 && data[0] <= 0x07) {
             self->input_.receiveBinary(data, len);
             return;
         }
@@ -181,6 +184,18 @@ void Session::onDataChannelMessageCb(void* ud, const uint8_t* data, size_t len) 
             return;
         }
     }
+    if (msg.find("\"privacy\"") != std::string_view::npos) {
+        if (auto doc = JsonDoc::parse(msg); doc && doc["type"].str() == "privacy") {
+            if (doc["on"].boolean()) {
+                if (!self->privacy_.exchange(true) && !acquirePrivacyScreen()) self->privacy_.store(false);
+            } else if (self->privacy_.exchange(false)) {
+                releasePrivacyScreen();
+            }
+            self->sendMessage(self->privacy_.load() ? R"({"type":"privacy","on":true})"
+                                                    : R"({"type":"privacy","on":false})");
+            return;
+        }
+    }
     if (msg.find("\"sas\"") != std::string_view::npos) {
         if (auto doc = JsonDoc::parse(msg); doc && doc["type"].str() == "sas") {
             const uint64_t now = GetTickCount64();
@@ -204,7 +219,9 @@ void Session::onDataChannelMessageCb(void* ud, const uint8_t* data, size_t len) 
 
 void Session::startAutoUnlock() {
     if (autoUnlockStarted_.exchange(true)) return;
-    if (!autoUnlockAvailable() || !autoUnlockConfigured() || autoUnlockSuspended()) return;
+    if (!autoUnlockAvailable() || !autoUnlockConfigured()) return noteAutoUnlockStage("not-configured");
+    if (autoUnlockSuspended()) return noteAutoUnlockStage("suspended");
+    noteAutoUnlockStage("triggered");
     autoUnlockThread_ = std::thread([this] { runAutoUnlock(); });
 }
 
@@ -219,13 +236,24 @@ void Session::runAutoUnlock() {
                        R"(","code":")" + code + R"("})");
     };
     auto tap = [&](const char* code) { key(code, true); key(code, false); };
-    if (!wait(800) || !lockScreenShowing()) return;
+    if (!wait(800)) return;
+    if (!lockScreenShowing()) return noteAutoUnlockStage("not-locked");
     std::wstring secret = loadAutoUnlockSecret();
-    if (secret.empty()) return;
+    if (secret.empty()) return noteAutoUnlockStage("no-secret");
+    noteAutoUnlockStage("typing");
     sendMessage(R"({"type":"auto-unlock","state":"typing"})");
     input_.release();
     tap("ControlLeft");  // raises the lock-screen curtain without typing a character
-    if (!wait(1200)) { SecureZeroMemory(secret.data(), secret.size() * sizeof(wchar_t)); return; }
+    bool ready = false;
+    for (int i = 0; i < 25 && !ready; ++i) {
+        if (!wait(200)) break;
+        ready = signInUiShowing();
+    }
+    if (!ready || !wait(800)) {
+        SecureZeroMemory(secret.data(), secret.size() * sizeof(wchar_t));
+        if (!autoUnlockCancel_.load()) noteAutoUnlockStage("no-sign-in-box");
+        return;
+    }
     key("ControlLeft", true); tap("KeyA"); key("ControlLeft", false);
     tap("Backspace");
     input_.typeText(secret);
@@ -237,6 +265,7 @@ void Session::runAutoUnlock() {
         unlocked = !lockScreenShowing();
     }
     if (!unlocked) noteAutoUnlockFailed();
+    noteAutoUnlockStage(unlocked ? "done" : "failed");
     sendMessage(unlocked ? R"({"type":"auto-unlock","state":"done"})" : R"({"type":"auto-unlock","state":"failed"})");
 }
 

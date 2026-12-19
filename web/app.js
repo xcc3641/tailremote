@@ -6,8 +6,10 @@ import { createZoom, createDesktopView } from './zoom.js';
 import { installInput } from './input.js';
 import { installTransfer } from './transfer.js';
 import { installMobileUI } from './mobile-ui.js';
+import { showNotice } from './notice.js';
 import { installPanels } from './panels.js';
 import { isViewOnly, setViewOnly } from './view-only.js';
+import { onPrivacyReport, privacyMessage, privacyWanted, setPrivacyWanted } from './privacy.js';
 import { installWindowBounds } from './window-bounds.js';
 import {
   $,
@@ -165,6 +167,8 @@ function startViewer() {
   };
 
   function refreshBadges() {
+    $('gameButton').hidden = touchViewer || host?.platform !== 'windows';
+    $('privacyButton').hidden = host?.platform !== 'windows';
     if (!display || !prefs) return;
     const isWin = host?.platform === 'windows';
     const target = viewerMatchTarget(host?.platform);
@@ -619,6 +623,7 @@ function startViewer() {
     cancelPending: () => current?.sendInput.cancelPending?.(),
     onBeforePaste: transfer.syncClipboardBeforePaste,
     onRemoteClipboardAction: transfer.noteRemoteClipboardAction,
+    onGameMode: (state, vars) => showNotice(t(`gameMode.${state}`, vars), state === 'click' ? 4000 : 2500),
   });
   panels = installPanels({
     panel,
@@ -651,7 +656,7 @@ function startViewer() {
     clearHideTimer: () => clearTimeout(hideTimer),
     onHostUpdate: receiveHostUpdate,
     onCodecChange: resetHevcAutoFallback,
-    showToast: (msg, ms) => transfer.showToast(msg, ms),
+    showToast: showNotice,
     restoreStageFocus,
   });
   displaySwitcher = installDisplaySwitcher({
@@ -698,9 +703,30 @@ function startViewer() {
     setViewOnly(next);
     refreshViewOnly();
     refreshTouchMode();
-    transfer.showToast(next ? t('viewOnly.on') : t('viewOnly.off'), 2500);
+    showNotice(next ? t('viewOnly.on') : t('viewOnly.off'), 2500);
   };
   refreshViewOnly();
+
+  const privacyButton = $('privacyButton');
+  const refreshPrivacy = () => {
+    privacyButton.setAttribute('aria-pressed', String(privacyWanted()));
+    privacyButton.title = t('toolbar.privacyHint');
+  };
+  privacyButton.onclick = () => {
+    setPrivacyWanted(!privacyWanted());
+    refreshPrivacy();
+    current?.sendRaw(privacyMessage(privacyWanted()));
+  };
+  onPrivacyReport((on) => {
+    if (privacyWanted() && !on) {
+      setPrivacyWanted(false);
+      refreshPrivacy();
+      showNotice(t('privacy.failed'), 5000);
+      return;
+    }
+    showNotice(t(on ? 'privacy.on' : 'privacy.off'), 2500);
+  });
+  refreshPrivacy();
 
   window.addEventListener('popstate', load);
   window.addEventListener('pagehide', () => {

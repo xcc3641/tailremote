@@ -2,6 +2,7 @@
 #include <windows.h>
 #include <dpapi.h>
 #include <tlhelp32.h>
+#include <wtsapi32.h>
 #include <vector>
 
 namespace tv {
@@ -10,6 +11,7 @@ constexpr wchar_t kKey[] = L"SOFTWARE\\TailRemote";
 constexpr wchar_t kValue[] = L"AutoUnlockSecret";
 constexpr char kEntropy[] = "TailRemote.AutoUnlock.v1";
 std::atomic_bool gSuspended{false};
+std::atomic<const char*> gStage{"idle"};
 
 DATA_BLOB entropyBlob() {
     return DATA_BLOB{static_cast<DWORD>(sizeof(kEntropy) - 1),
@@ -49,6 +51,8 @@ bool autoUnlockConfigured() {
 
 bool autoUnlockSuspended() { return gSuspended.load(); }
 void noteAutoUnlockFailed() { gSuspended.store(true); }
+void noteAutoUnlockStage(const char* stage) { gStage.store(stage); }
+const char* autoUnlockStage() { return gStage.load(); }
 
 bool setAutoUnlockSecret(std::string_view utf8) {
     if (!autoUnlockAvailable()) return false;
@@ -94,16 +98,23 @@ std::wstring loadAutoUnlockSecret() {
 }
 
 bool lockScreenShowing() {
-    HDESK input = OpenInputDesktop(0, FALSE, DESKTOP_READOBJECTS);
-    if (!input) return false;
-    wchar_t name[64]{};
-    DWORD needed = 0;
-    const bool got = GetUserObjectInformationW(input, UOI_NAME, name, sizeof(name), &needed) != FALSE;
-    CloseDesktop(input);
-    if (!got || _wcsicmp(name, L"Winlogon") != 0) return false;
+    // The Windows 11 lock curtain stays on the Default desktop, so ask the session for its lock state.
     DWORD session = 0;
     if (!ProcessIdToSessionId(GetCurrentProcessId(), &session)) return false;
-    // A UAC prompt also lives on Winlogon: never type a password into it.
-    return processRunningInSession(L"LogonUI.exe", session) && !processRunningInSession(L"consent.exe", session);
+    WTSINFOEXW* info = nullptr;
+    DWORD bytes = 0;
+    if (!WTSQuerySessionInformationW(WTS_CURRENT_SERVER_HANDLE, session, WTSSessionInfoEx,
+                                     reinterpret_cast<LPWSTR*>(&info), &bytes) || !info)
+        return false;
+    const bool locked = info->Level == 1 && info->Data.WTSInfoExLevel1.SessionFlags == WTS_SESSIONSTATE_LOCK;
+    WTSFreeMemory(info);
+    // LogonUI exits while the curtain sits idle, so only rule out a UAC prompt here.
+    return locked && !processRunningInSession(L"consent.exe", session);
+}
+
+bool signInUiShowing() {
+    DWORD session = 0;
+    return ProcessIdToSessionId(GetCurrentProcessId(), &session) &&
+           processRunningInSession(L"LogonUI.exe", session);
 }
 } // namespace tv
