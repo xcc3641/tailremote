@@ -1,5 +1,6 @@
 #include "Session.h"
 #include "AutoUnlock.h"
+#include "PrivacyScreen.h"
 #include "Json.h"
 #include "Service.h"
 #include "TailHTTP.h"
@@ -93,6 +94,8 @@ Session::~Session() {
         tailrtc_destroy(transport_);
         transport_ = nullptr;
     }
+    // After the transport is gone no message can turn it back on.
+    if (privacy_.exchange(false)) releasePrivacyScreen();
     input_.release();
     if (timerPeriodActive_) {
         timeEndPeriod(1);
@@ -178,6 +181,18 @@ void Session::onDataChannelMessageCb(void* ud, const uint8_t* data, size_t len) 
             }
             self->sendMessage(ok ? R"({"type":"power-result","ok":true})"
                                  : R"({"type":"power-result","ok":false})");
+            return;
+        }
+    }
+    if (msg.find("\"privacy\"") != std::string_view::npos) {
+        if (auto doc = JsonDoc::parse(msg); doc && doc["type"].str() == "privacy") {
+            if (doc["on"].boolean()) {
+                if (!self->privacy_.exchange(true) && !acquirePrivacyScreen()) self->privacy_.store(false);
+            } else if (self->privacy_.exchange(false)) {
+                releasePrivacyScreen();
+            }
+            self->sendMessage(self->privacy_.load() ? R"({"type":"privacy","on":true})"
+                                                    : R"({"type":"privacy","on":false})");
             return;
         }
     }

@@ -627,6 +627,7 @@ body.view-mode {
   background: rgba(59, 130, 246, 0.28);
   color: #93c5fd;
 }
+#toolbar #privacyButton[aria-pressed='true'],
 #toolbar #viewOnlyButton[aria-pressed='true'] {
   background: rgba(245, 158, 11, 0.24);
   color: #fcd34d;

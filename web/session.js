@@ -3,6 +3,7 @@ import { api } from './api.js';
 import { resolveOfferMaxSize } from './display-mode.js';
 import { t } from './i18n.js';
 import { inputSender } from './input.js';
+import { privacyMessage, privacyWanted, reportPrivacy } from './privacy.js';
 import {
   $,
   clearCompletedUpdateVersion,
@@ -414,6 +415,10 @@ export function initSession({
               if (key) getTransfer?.()?.showToast(t(key), msg.state === 'failed' ? 6000 : 3000);
               return;
             }
+            if (msg?.type === 'privacy' && current === session) {
+              reportPrivacy(msg.on);
+              return;
+            }
             if (msg?.type === 'power-result' && current === session) {
               if (msg.ok === false) getTransfer?.()?.showToast(t('power.failed', { name: getHost()?.name || '' }), 5000);
               return;
@@ -452,7 +457,10 @@ export function initSession({
         if (firstFrameReady) return;
         firstFrameReady = true;
         clearFirstFrameWatchdog(session, true);
-        const acknowledge = () => session.sendRaw('video-ready');
+        const acknowledge = () => {
+          session.sendRaw('video-ready');
+          if (privacyWanted() && getHost()?.platform === 'windows') session.sendRaw(privacyMessage(true));
+        };
         if (channel.readyState === 'open') acknowledge();
         else channel.addEventListener('open', acknowledge, { once: true });
       };

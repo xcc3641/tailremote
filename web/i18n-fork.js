@@ -23,7 +23,12 @@ export const FORK_DICT = {
     "power.failed": "{name} refused the power request.",
     "autoUnlock.typing": "Unlocking…",
     "autoUnlock.done": "Unlocked",
-    "autoUnlock.failed": "Auto unlock failed. Type the password yourself, then save it again in Settings."
+    "autoUnlock.failed": "Auto unlock failed. Type the password yourself, then save it again in Settings.",
+    "toolbar.privacy": "Privacy screen",
+    "toolbar.privacyHint": "Privacy screen: black out the remote PC's own monitor while you keep watching",
+    "privacy.on": "Privacy screen on: the remote monitor is black",
+    "privacy.off": "Privacy screen off",
+    "privacy.failed": "This PC cannot turn on the privacy screen."
   },
   "zh-Hans": {
     "toolbar.viewOnly": "观看模式",
@@ -47,7 +52,12 @@ export const FORK_DICT = {
     "power.failed": "{name} 拒绝了电源操作。",
     "autoUnlock.typing": "正在自动解锁…",
     "autoUnlock.done": "已自动解锁",
-    "autoUnlock.failed": "自动解锁失败。请手动输入密码，然后在设置里重新保存。"
+    "autoUnlock.failed": "自动解锁失败。请手动输入密码，然后在设置里重新保存。",
+    "toolbar.privacy": "隐私屏",
+    "toolbar.privacyHint": "隐私屏：远端电脑自己的显示器变黑，你这边照常看",
+    "privacy.on": "隐私屏已开启：远端显示器已变黑",
+    "privacy.off": "隐私屏已关闭",
+    "privacy.failed": "这台电脑无法开启隐私屏。"
   },
   "zh-Hant": {
     "toolbar.viewOnly": "觀看模式",
@@ -71,7 +81,12 @@ export const FORK_DICT = {
     "power.failed": "{name} 拒絕了電源操作。",
     "autoUnlock.typing": "正在自動解鎖…",
     "autoUnlock.done": "已自動解鎖",
-    "autoUnlock.failed": "自動解鎖失敗。請手動輸入密碼，然後在設定中重新儲存。"
+    "autoUnlock.failed": "自動解鎖失敗。請手動輸入密碼，然後在設定中重新儲存。",
+    "toolbar.privacy": "隱私螢幕",
+    "toolbar.privacyHint": "隱私螢幕：遠端電腦自己的螢幕變黑，你這邊照常觀看",
+    "privacy.on": "隱私螢幕已開啟：遠端螢幕已變黑",
+    "privacy.off": "隱私螢幕已關閉",
+    "privacy.failed": "這台電腦無法開啟隱私螢幕。"
   },
   "ja": {
     "toolbar.viewOnly": "閲覧モード",
@@ -95,7 +110,12 @@ export const FORK_DICT = {
     "power.failed": "{name} が電源操作を拒否しました。",
     "autoUnlock.typing": "ロックを解除しています…",
     "autoUnlock.done": "ロックを解除しました",
-    "autoUnlock.failed": "自動ロック解除に失敗しました。パスワードを手動で入力し、設定で保存し直してください。"
+    "autoUnlock.failed": "自動ロック解除に失敗しました。パスワードを手動で入力し、設定で保存し直してください。",
+    "toolbar.privacy": "プライバシー画面",
+    "toolbar.privacyHint": "プライバシー画面：リモートPC側のモニターを黒くし、こちらは通常どおり表示",
+    "privacy.on": "プライバシー画面オン：リモートのモニターは黒くなっています",
+    "privacy.off": "プライバシー画面オフ",
+    "privacy.failed": "このPCではプライバシー画面をオンにできません。"
   },
   "ko": {
     "toolbar.viewOnly": "보기 전용",
@@ -119,7 +139,12 @@ export const FORK_DICT = {
     "power.failed": "{name}에서 전원 요청을 거부했습니다.",
     "autoUnlock.typing": "잠금 해제 중…",
     "autoUnlock.done": "잠금 해제됨",
-    "autoUnlock.failed": "자동 잠금 해제에 실패했습니다. 암호를 직접 입력한 뒤 설정에서 다시 저장하세요."
+    "autoUnlock.failed": "자동 잠금 해제에 실패했습니다. 암호를 직접 입력한 뒤 설정에서 다시 저장하세요.",
+    "toolbar.privacy": "프라이버시 화면",
+    "toolbar.privacyHint": "프라이버시 화면: 원격 PC의 모니터만 검게 가리고 여기서는 그대로 봅니다",
+    "privacy.on": "프라이버시 화면 켜짐: 원격 모니터가 검게 표시됩니다",
+    "privacy.off": "프라이버시 화면 꺼짐",
+    "privacy.failed": "이 PC에서는 프라이버시 화면을 켤 수 없습니다."
   },
   "de": {
     "toolbar.viewOnly": "Nur ansehen",
@@ -143,7 +168,12 @@ export const FORK_DICT = {
     "power.failed": "{name} hat die Energieanforderung abgelehnt.",
     "autoUnlock.typing": "Entsperren…",
     "autoUnlock.done": "Entsperrt",
-    "autoUnlock.failed": "Automatisches Entsperren fehlgeschlagen. Gib das Passwort selbst ein und speichere es in den Einstellungen neu."
+    "autoUnlock.failed": "Automatisches Entsperren fehlgeschlagen. Gib das Passwort selbst ein und speichere es in den Einstellungen neu.",
+    "toolbar.privacy": "Sichtschutz",
+    "toolbar.privacyHint": "Sichtschutz: Der Monitor des entfernten PCs wird schwarz, du siehst weiter alles",
+    "privacy.on": "Sichtschutz an: Der entfernte Monitor ist schwarz",
+    "privacy.off": "Sichtschutz aus",
+    "privacy.failed": "Dieser PC kann den Sichtschutz nicht einschalten."
   },
   "fr": {
     "toolbar.viewOnly": "Lecture seule",
@@ -167,7 +197,12 @@ export const FORK_DICT = {
     "power.failed": "{name} a refusé la demande d’alimentation.",
     "autoUnlock.typing": "Déverrouillage…",
     "autoUnlock.done": "Déverrouillé",
-    "autoUnlock.failed": "Échec du déverrouillage auto. Saisissez le mot de passe, puis enregistrez-le à nouveau dans les réglages."
+    "autoUnlock.failed": "Échec du déverrouillage auto. Saisissez le mot de passe, puis enregistrez-le à nouveau dans les réglages.",
+    "toolbar.privacy": "Écran privé",
+    "toolbar.privacyHint": "Écran privé : le moniteur du PC distant devient noir, vous continuez à voir",
+    "privacy.on": "Écran privé activé : le moniteur distant est noir",
+    "privacy.off": "Écran privé désactivé",
+    "privacy.failed": "Ce PC ne peut pas activer l'écran privé."
   },
   "es": {
     "toolbar.viewOnly": "Solo ver",
@@ -191,7 +226,12 @@ export const FORK_DICT = {
     "power.failed": "{name} rechazó la solicitud de energía.",
     "autoUnlock.typing": "Desbloqueando…",
     "autoUnlock.done": "Desbloqueado",
-    "autoUnlock.failed": "Falló el desbloqueo automático. Escribe la contraseña y vuelve a guardarla en Ajustes."
+    "autoUnlock.failed": "Falló el desbloqueo automático. Escribe la contraseña y vuelve a guardarla en Ajustes.",
+    "toolbar.privacy": "Pantalla privada",
+    "toolbar.privacyHint": "Pantalla privada: el monitor del PC remoto se pone en negro y tú sigues viendo",
+    "privacy.on": "Pantalla privada activada: el monitor remoto está en negro",
+    "privacy.off": "Pantalla privada desactivada",
+    "privacy.failed": "Este PC no puede activar la pantalla privada."
   },
   "pt": {
     "toolbar.viewOnly": "Só visualizar",
@@ -215,6 +255,11 @@ export const FORK_DICT = {
     "power.failed": "{name} recusou o pedido de energia.",
     "autoUnlock.typing": "Desbloqueando…",
     "autoUnlock.done": "Desbloqueado",
-    "autoUnlock.failed": "O desbloqueio automático falhou. Digite a senha e salve-a de novo em Ajustes."
+    "autoUnlock.failed": "O desbloqueio automático falhou. Digite a senha e salve-a de novo em Ajustes.",
+    "toolbar.privacy": "Tela privada",
+    "toolbar.privacyHint": "Tela privada: o monitor do PC remoto fica preto e você continua vendo",
+    "privacy.on": "Tela privada ativada: o monitor remoto está preto",
+    "privacy.off": "Tela privada desativada",
+    "privacy.failed": "Este PC não consegue ativar a tela privada."
   }
 };

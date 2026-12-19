@@ -103,6 +103,7 @@ private:
     std::atomic<uint64_t> connectedAtMs_{0};
     std::atomic<uint64_t> lastKeyframeReqMs_{0};
     std::atomic<uint64_t> lastSasReqMs_{0};
+    std::atomic_bool privacy_{false};
     std::atomic_bool autoUnlockStarted_{false};
     std::atomic_bool autoUnlockCancel_{false};
     std::thread autoUnlockThread_;
