@@ -1,3 +1,4 @@
+// Fork: upstream dropped this helper in v2.4.0; cmd-as-ctrl.test.mjs still uses it.
 import { installInput } from '../web/input.js';
 
 export const APPLE_NAV = {
