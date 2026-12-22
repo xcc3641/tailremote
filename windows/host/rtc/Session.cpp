@@ -163,76 +163,73 @@ void Session::onDataChannelMessageCb(void* ud, const uint8_t* data, size_t len) 
     auto* self = static_cast<Session*>(ud);
     if (!data || len == 0 || self->closed_.load(std::memory_order_acquire)) return;
     self->peerEventCount_.fetch_add(1, std::memory_order_relaxed);
-    if (data[0] != '{') {
-        if (data[0] >= 0x01 && data[0] <= 0x07) {
-            self->input_.receiveBinary(data, len);
-            return;
-        }
-        std::string_view msg(reinterpret_cast<const char*>(data), len);
-        if (msg == "video-ready") {
-            self->startAutoUnlock();
-            return;
-        }
-        if (msg == "request-keyframe") {
-            const uint64_t now = GetTickCount64();
-            uint64_t prev = self->lastKeyframeReqMs_.load(std::memory_order_relaxed);
-            while (prev == 0 || (now >= prev && (now - prev) >= 300ULL)) {
-                const uint64_t next = now == 0 ? 1ULL : now;
-                if (self->lastKeyframeReqMs_.compare_exchange_weak(
-                        prev, next, std::memory_order_acq_rel, std::memory_order_relaxed)) {
-                    self->stats->forceKeyFrame.store(true, std::memory_order_release);
-                    break;
-                }
-            }
-            return;
-        }
+    if ((data[0] >= 0x01 && data[0] <= 0x08) || data[0] == 0xF0) { // 0xF0: fork game-mode relative move
+        self->input_.receiveBinary(data, len);
         return;
     }
     std::string_view msg(reinterpret_cast<const char*>(data), len);
-    if (msg.find("\"power\"") != std::string_view::npos) {
-        if (auto doc = JsonDoc::parse(msg); doc && doc["type"].str() == "power") {
-            const std::string action = doc["action"].str();
-            bool ok = false;
-            if (action == "restart" || action == "shutdown") {
-                self->input_.release();
-                ok = requestSystemPower(action == "restart");
-            }
-            self->sendMessage(ok ? R"({"type":"power-result","ok":true})"
-                                 : R"({"type":"power-result","ok":false})");
-            return;
-        }
-    }
-    if (msg.find("\"privacy\"") != std::string_view::npos) {
-        if (auto doc = JsonDoc::parse(msg); doc && doc["type"].str() == "privacy") {
-            if (doc["on"].boolean()) {
-                if (!self->privacy_.exchange(true) && !acquirePrivacyScreen()) self->privacy_.store(false);
-            } else if (self->privacy_.exchange(false)) {
-                releasePrivacyScreen();
-            }
-            self->sendMessage(self->privacy_.load() ? R"({"type":"privacy","on":true})"
-                                                    : R"({"type":"privacy","on":false})");
-            return;
-        }
-    }
-    if (msg.find("\"sas\"") != std::string_view::npos) {
-        if (auto doc = JsonDoc::parse(msg); doc && doc["type"].str() == "sas") {
-            const uint64_t now = GetTickCount64();
-            uint64_t prev = self->lastSasReqMs_.load(std::memory_order_relaxed);
-            while (prev == 0 || (now >= prev && (now - prev) >= 500ULL)) {
-                const uint64_t next = now == 0 ? 1ULL : now;
-                if (self->lastSasReqMs_.compare_exchange_weak(
-                        prev, next, std::memory_order_acq_rel, std::memory_order_relaxed)) {
+    // Fork control messages stay JSON text so they never collide with upstream's binary opcodes.
+    if (data[0] == '{') {
+        if (msg.find("\"power\"") != std::string_view::npos) {
+            if (auto doc = JsonDoc::parse(msg); doc && doc["type"].str() == "power") {
+                const std::string action = doc["action"].str();
+                bool ok = false;
+                if (action == "restart" || action == "shutdown") {
                     self->input_.release();
-                    const bool ok = triggerRemoteSas();
-                    self->sendMessage(ok ? R"({"type":"sas-result","ok":true})"
-                                         : R"({"type":"sas-result","ok":false})");
-                    break;
+                    ok = requestSystemPower(action == "restart");
                 }
+                self->sendMessage(ok ? R"({"type":"power-result","ok":true})"
+                                     : R"({"type":"power-result","ok":false})");
+                return;
             }
-            return;
         }
+        if (msg.find("\"privacy\"") != std::string_view::npos) {
+            if (auto doc = JsonDoc::parse(msg); doc && doc["type"].str() == "privacy") {
+                if (doc["on"].boolean()) {
+                    if (!self->privacy_.exchange(true) && !acquirePrivacyScreen()) self->privacy_.store(false);
+                } else if (self->privacy_.exchange(false)) {
+                    releasePrivacyScreen();
+                }
+                self->sendMessage(self->privacy_.load() ? R"({"type":"privacy","on":true})"
+                                                        : R"({"type":"privacy","on":false})");
+                return;
+            }
+        }
+        return;
     }
-    self->input_.receive(msg);
+    if (msg == "video-ready") {
+        self->startAutoUnlock();
+        return;
+    }
+    if (msg == "request-keyframe") {
+        const uint64_t now = GetTickCount64();
+        uint64_t prev = self->lastKeyframeReqMs_.load(std::memory_order_relaxed);
+        while (prev == 0 || (now >= prev && (now - prev) >= 300ULL)) {
+            const uint64_t next = now == 0 ? 1ULL : now;
+            if (self->lastKeyframeReqMs_.compare_exchange_weak(
+                    prev, next, std::memory_order_acq_rel, std::memory_order_relaxed)) {
+                self->stats->forceKeyFrame.store(true, std::memory_order_release);
+                break;
+            }
+        }
+        return;
+    }
+    if (msg == "sas") {
+        const uint64_t now = GetTickCount64();
+        uint64_t prev = self->lastSasReqMs_.load(std::memory_order_relaxed);
+        while (prev == 0 || (now >= prev && (now - prev) >= 500ULL)) {
+            const uint64_t next = now == 0 ? 1ULL : now;
+            if (self->lastSasReqMs_.compare_exchange_weak(
+                    prev, next, std::memory_order_acq_rel, std::memory_order_relaxed)) {
+                self->input_.release();
+                const bool ok = triggerRemoteSas();
+                const uint8_t frame[2] = {0x14u, ok ? uint8_t{1} : uint8_t{0}};
+                self->sendBinary(frame, sizeof(frame));
+                break;
+            }
+        }
+        return;
+    }
 }
 
 void Session::startAutoUnlock() {
@@ -250,8 +247,10 @@ void Session::runAutoUnlock() {
         return !autoUnlockCancel_.load();
     };
     auto key = [this](const char* code, bool down) {
-        input_.receive(std::string(R"({"type":"key","action":")") + (down ? "down" : "up") +
-                       R"(","code":")" + code + R"("})");
+        const size_t n = std::strlen(code);
+        std::vector<uint8_t> frame{static_cast<uint8_t>(down ? 0x05 : 0x06), 0, 0, static_cast<uint8_t>(n)};
+        frame.insert(frame.end(), code, code + n);
+        input_.receiveBinary(frame.data(), frame.size());
     };
     auto tap = [&](const char* code) { key(code, true); key(code, false); };
     if (!wait(800)) return;
@@ -313,11 +312,17 @@ void Session::startVideoLocked(VideoCodec codec, H264Profile h264Profile, Captur
         [this](RECT b) { input_.setBounds(b); },
         [this] { closeSession(); },
         [this](bool embedded) {
-            sendMessage(embedded ? R"({"type":"cursor-embedded","embedded":true})"
-                                 : R"({"type":"cursor-embedded","embedded":false})");
+            const uint8_t frame[2] = {0x10u, embedded ? uint8_t{1} : uint8_t{0}};
+            sendBinary(frame, sizeof(frame));
         },
         [this](const char* shape) {
-            sendMessage(std::string(R"({"type":"cursor-shape","cursor":")") + shape + R"("})");
+            if (!shape) return;
+            const size_t slen = std::min<size_t>(std::strlen(shape), 255u);
+            std::vector<uint8_t> frame(2u + slen);
+            frame[0] = 0x11u;
+            frame[1] = static_cast<uint8_t>(slen);
+            if (slen > 0) std::memcpy(frame.data() + 2, shape, slen);
+            sendBinary(frame);
         },
         hdr);
     std::lock_guard lock(videoMutex_);
@@ -556,6 +561,15 @@ void Session::displayChanged() {
 void Session::sendMessage(const std::string& text) {
     if (!transport_ || !dcOpen_.load(std::memory_order_acquire)) return;
     tailrtc_send_datachannel(transport_, text.data(), text.size());
+}
+
+void Session::sendBinary(const uint8_t* data, size_t len) {
+    if (!transport_ || !dcOpen_.load(std::memory_order_acquire) || !data || len == 0) return;
+    tailrtc_send_datachannel_binary(transport_, data, len);
+}
+
+void Session::sendBinary(const std::vector<uint8_t>& data) {
+    sendBinary(data.data(), data.size());
 }
 
 bool Session::expired() const {
