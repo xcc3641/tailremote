@@ -444,8 +444,11 @@ actor HostHTTPServer {
         if path == "/" || path.hasPrefix("/display/") {
             return ("index.html", "text/html; charset=utf-8")
         }
-        // The bundle ships flat, read-only web assets.
+        // The bundle ships flat, read-only web assets, plus locale packs in i18n/.
         let file = String(path.dropFirst())
+        if file.hasPrefix("i18n/"), file.hasSuffix(".json"), !file.dropFirst(5).contains("/") {
+            return (file, "application/json")
+        }
         guard !file.contains("/") else { return nil }
         switch (file as NSString).pathExtension {
         case "js": return (file, "text/javascript")

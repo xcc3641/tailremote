@@ -26,11 +26,13 @@ if __package__:
     from .e2e.smoke.cdp import CDPClient
     from .e2e.smoke.web_checks import run_direct_touch_pan_and_drag_check, run_display_panel_scroll_check, run_folder_drop_error_check, run_touch_cursor_pulse_check
     from .e2e.smoke.web_desktop_checks import run_desktop_and_orientation_checks
+    from .e2e.smoke.web_i18n_check import run_local_i18n_check
     from .e2e.smoke.web_harness import MOCK_STATUS, Diagnostics, SmokeHTTPHandler, find_chrome, launch_chrome, run_presentation_watchdog_check, run_swap_ctrl_cmd_check
 else:
     from e2e.smoke.cdp import CDPClient
     from e2e.smoke.web_checks import run_direct_touch_pan_and_drag_check, run_display_panel_scroll_check, run_folder_drop_error_check, run_touch_cursor_pulse_check
     from e2e.smoke.web_desktop_checks import run_desktop_and_orientation_checks
+    from e2e.smoke.web_i18n_check import run_local_i18n_check
     from e2e.smoke.web_harness import MOCK_STATUS, Diagnostics, SmokeHTTPHandler, find_chrome, launch_chrome, run_presentation_watchdog_check, run_swap_ctrl_cmd_check
 
 
@@ -81,6 +83,8 @@ def main() -> int:
             cdp = CDPClient(ws_url, timeout=15.0, handshake_timeout=15.0)
             diag = Diagnostics()
             cdp.on_event(diag.handle_event)
+
+            run_local_i18n_check(cdp, f"http://127.0.0.1:{port}", web_dir)
 
             target_id = cdp.call("Target.createTarget", {"url": "about:blank"})["targetId"]
             session_id = cdp.call("Target.attachToTarget", {"targetId": target_id, "flatten": True})["sessionId"]

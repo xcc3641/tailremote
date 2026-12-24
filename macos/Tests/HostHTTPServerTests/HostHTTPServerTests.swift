@@ -37,6 +37,8 @@ final class HostHTTPServerTests: XCTestCase {
         for file in ["app.js", "style.css", "image.webp", "icon.png", "icon.svg", "app.webmanifest"] {
             try Data("fixture:\(file)".utf8).write(to: webRoot.appendingPathComponent(file))
         }
+        try FileManager.default.createDirectory(at: webRoot.appendingPathComponent("i18n"), withIntermediateDirectories: true)
+        try Data("fixture:i18n/ja.json".utf8).write(to: webRoot.appendingPathComponent("i18n/ja.json"))
         let directory = uploads!
         let download = root.appendingPathComponent("download.bin")
         let transfer = await MainActor.run { PlatformTransfer() }
@@ -568,7 +570,7 @@ final class HostHTTPServerTests: XCTestCase {
             XCTAssertEqual(response.headers["x-frame-options"], "DENY")
             XCTAssertEqual(response.headers["x-content-type-options"], "nosniff")
         }
-        for (file, mime) in ["app.js": "text/javascript", "style.css": "text/css", "image.webp": "image/webp", "icon.png": "image/png", "icon.svg": "image/svg+xml", "app.webmanifest": "application/manifest+json"] {
+        for (file, mime) in ["app.js": "text/javascript", "style.css": "text/css", "image.webp": "image/webp", "icon.png": "image/png", "icon.svg": "image/svg+xml", "app.webmanifest": "application/manifest+json", "i18n/ja.json": "application/json"] {
             let response = try request("/\(file)")
             XCTAssertEqual(response.status, 200)
             XCTAssertEqual(response.headers["content-type"], mime)
@@ -577,7 +579,7 @@ final class HostHTTPServerTests: XCTestCase {
             XCTAssertEqual(head.status, 200)
             XCTAssertTrue(head.body.isEmpty)
         }
-        for path in ["/../Info.plist", "/%2e%2e/Info.plist", "/sub/file.js", "/missing.js"] {
+        for path in ["/../Info.plist", "/%2e%2e/Info.plist", "/sub/file.js", "/missing.js", "/i18n/ko.json", "/i18n/../../Info.plist", "/i18n/sub/ja.json", "/app.json"] {
             XCTAssertEqual(try request(path).status, 404, path)
         }
     }

@@ -1,5 +1,5 @@
 // Strings for features this fork adds. They stay out of upstream's locale packs
-// (fetched from upstream's CDN by content hash) so upstream merges remain clean.
+// (served by the host from /i18n) so upstream merges remain clean.
 export const FORK_DICT = {
   "en": {
     "toolbar.viewOnly": "View only",
