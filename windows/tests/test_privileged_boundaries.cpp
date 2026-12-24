@@ -229,6 +229,12 @@ int main() {
         CHECK(!vdd::isApprovedVddMirrorUrl("https://github.com/"));
 
         const auto pinned = vdd::pinnedDriverSpec();
+        const auto resolved = vdd::resolveDriverSpec();
+        CHECK(resolved.sha256 == pinned.sha256);
+        CHECK(resolved.urls == pinned.urls);
+        for (const auto& url : pinned.urls) {
+            CHECK(url.starts_with("https://github.com/VirtualDrivers/"));
+        }
 
         // Attempt to override SHA-256 must be rejected completely
         const std::string overrideHashJson = R"({
