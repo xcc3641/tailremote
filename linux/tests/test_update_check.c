@@ -292,6 +292,10 @@ static void test_fetch_cancellation(void) {
     tr_update_info_t info;
     CHECK(!tr_update_fetch("2.1.0", &pre_stop, &info));
 
+    /* No default server: without TAILREMOTE_UPDATE_URL nothing is fetched */
+    unsetenv("TAILREMOTE_UPDATE_URL");
+    CHECK(!tr_update_fetch("0.0.1", NULL, &info));
+
     /* Mid-flight cancellation against a stalled local TCP listener */
     int srv = socket(AF_INET, SOCK_STREAM, 0);
     CHECK(srv >= 0);

@@ -467,9 +467,7 @@ bool tr_update_fetch(const char *current_version, const atomic_bool *stop_flag,
     if (stop_flag && atomic_load(stop_flag)) return false;
 
     const char *url = getenv("TAILREMOTE_UPDATE_URL");
-    if (!url || !url[0]) {
-        url = TR_UPDATE_DEFAULT_URL;
-    }
+    if (!url || !url[0]) return false;
     if (!tr_update_is_safe_url(url)) return false;
 
     char ua[96];
