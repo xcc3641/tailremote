@@ -1,3 +1,4 @@
+import { readStorage, writeStorage } from './api.js';
 import { setReliableChannelCloseHandler } from './input-sender.js';
 import { canSwapCtrlCmd, createKeyCodeResolver, isAndroidTouchDevice, isClipboardShortcut, isMetaCode, modifierBits, swapCodes, swapModBits } from './input-soft-keyboard.js';
 import { installTouchInput } from './input-touch.js';
@@ -371,7 +372,7 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
   const gameMode = () => document.pointerLockElement === stage;
   let gameModeArmed = false;
   const SENSITIVITY_KEY = 'tailremote.gameSensitivity';
-  let gameSensitivity = Number(globalThis.localStorage?.getItem(SENSITIVITY_KEY)) || 2;
+  let gameSensitivity = Number(readStorage('localStorage', SENSITIVITY_KEY)) || 2;
   function adjustSensitivity(factor) {
     setGameSensitivity(gameSensitivity * factor);
     onGameMode?.('sensitivity', { value: gameSensitivity });
@@ -404,7 +405,7 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
   }
   function setGameSensitivity(value) {
     gameSensitivity = Math.round(Math.min(16, Math.max(0.25, Number(value) || 1)) * 100) / 100;
-    globalThis.localStorage?.setItem(SENSITIVITY_KEY, String(gameSensitivity));
+    writeStorage('localStorage', SENSITIVITY_KEY, String(gameSensitivity));
   }
   document.addEventListener('pointerlockchange', () => {
     const on = gameMode();
