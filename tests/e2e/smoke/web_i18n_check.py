@@ -71,7 +71,7 @@ def run_local_i18n_check(cdp: Any, base_url: str, web_dir: Path) -> None:
         print(f"  i18n {lang}: {len(shown)} labels ok, {packs[0].removeprefix(base_url)}, 0 external requests")
 
     state, urls = load("ja", blocked=True)
-    if state["labels"].get("conn.connect") != "Connect":
+    if state["labels"].get("conn.reconnect") != "Reconnect":
         raise RuntimeError(f"Missing pack did not fall back to English: {state!r}")
     if any(not url.startswith((f"{base_url}/", "data:", "blob:")) for url in urls):
         raise RuntimeError(f"Fallback contacted another server: {urls!r}")

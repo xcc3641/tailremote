@@ -1,5 +1,6 @@
+import { readStorage, writeStorage } from './api.js';
 import { setReliableChannelCloseHandler } from './input-sender.js';
-import { canSwapCtrlCmd, isClipboardShortcut, isMetaCode, modifierBits, swapCodes, swapModBits } from './input-soft-keyboard.js';
+import { canSwapCtrlCmd, createKeyCodeResolver, isAndroidTouchDevice, isClipboardShortcut, isMetaCode, modifierBits, swapCodes, swapModBits } from './input-soft-keyboard.js';
 import { installTouchInput } from './input-touch.js';
 import { extractClipboardData } from './transfer-clipboard.js';
 import { isViewOnly } from './view-only.js';
@@ -187,9 +188,13 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
     latched: new Set(),
   };
   let lastClick = { button: -1, count: 0 };
+  const isAndroidTouch = isAndroidTouchDevice(touchViewer);
   const held = new Set();
   const wireHeld = new Set();
-  const resolvedCodes = new Map();
+  const keyResolver = createKeyCodeResolver(held, {
+    androidFallback: isAndroidTouch,
+    getHostPlatform: () => getHost?.()?.platform || '',
+  });
   const physicalToWire = new Map();
   const metaChordKeys = new Set();
   const pendingModReleases = new Map();
@@ -295,10 +300,18 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
     if (!codes.length) return;
     releaseLatchedCodes(codes, (action, code, flags) => key(action, code, flags));
   }
-  function keyTap(code) {
-    key('down', code, 0);
-    key('up', code, 0);
-    if (latched.size && !modifierBits[code]) clearLatched();
+  function keyTap(code, shift = false) {
+    const consumed = latched.size && !modifierBits[code] ? consumeLatched() : [];
+    flushPendingTapRef?.();
+    queuedMove = null;
+    enqueue(() => {
+      const pressShift = shift && !modifierBits[code] && !wireHeld.has('ShiftLeft') && !wireHeld.has('ShiftRight');
+      if (pressShift) emitKey('down', 'ShiftLeft', 0);
+      emitKey('down', code, 0);
+      emitKey('up', code, 0);
+      if (pressShift) emitKey('up', 'ShiftLeft', 0);
+      if (consumed.length) releaseLatchedCodes(consumed, emitKey);
+    });
   }
   function toggleModifier(code) {
     if (!modifierBits[code]) return;
@@ -359,7 +372,7 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
   const gameMode = () => document.pointerLockElement === stage;
   let gameModeArmed = false;
   const SENSITIVITY_KEY = 'tailremote.gameSensitivity';
-  let gameSensitivity = Number(globalThis.localStorage?.getItem(SENSITIVITY_KEY)) || 2;
+  let gameSensitivity = Number(readStorage('localStorage', SENSITIVITY_KEY)) || 2;
   function adjustSensitivity(factor) {
     setGameSensitivity(gameSensitivity * factor);
     onGameMode?.('sensitivity', { value: gameSensitivity });
@@ -392,7 +405,7 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
   }
   function setGameSensitivity(value) {
     gameSensitivity = Math.round(Math.min(16, Math.max(0.25, Number(value) || 1)) * 100) / 100;
-    globalThis.localStorage?.setItem(SENSITIVITY_KEY, String(gameSensitivity));
+    writeStorage('localStorage', SENSITIVITY_KEY, String(gameSensitivity));
   }
   document.addEventListener('pointerlockchange', () => {
     const on = gameMode();
@@ -554,31 +567,6 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
     { passive: false },
   );
 
-  const hangulDegradedKeys = new Set(['', 'HangulMode', 'Process', 'Unidentified', 'Alt', 'AltGraph']);
-  const hangulDegradedKeyCodes = new Set([21, 18, 229]);
-  function rawKeyCode(event) {
-    return event.code && event.code !== 'Unidentified' ? event.code : '';
-  }
-  function resolveKeyCode(event) {
-    const raw = rawKeyCode(event);
-    if (getHost?.()?.platform === 'windows' && event.key === 'HangulMode') return 'Lang1';
-    return raw;
-  }
-  function matchesResolvedEntry(raw, event, entry) {
-    if (!entry) return false;
-    if (raw) return true;
-    if (!hangulDegradedKeys.has(event.key || '')) return false;
-    const kc = event.keyCode || 0;
-    if (kc && kc !== entry.keyCode && !hangulDegradedKeyCodes.has(kc)) return false;
-    if (event.location && entry.location && event.location !== entry.location) return false;
-    return true;
-  }
-  function hasResolvedKey(event) {
-    if (resolveKeyCode(event)) return true;
-    if (event.type !== 'keyup' && !event.repeat) return false;
-    const raw = rawKeyCode(event);
-    return matchesResolvedEntry(raw, event, resolvedCodes.get(raw));
-  }
   function hardwareKey(event) {
     // View-only: leave keys to the browser; nothing is forwarded to the host.
     if (isViewOnly()) return;
@@ -601,34 +589,14 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
       if (down) adjustSensitivity(event.code === 'Equal' ? 1.25 : 0.8);
       return;
     }
-    const raw = rawKeyCode(event);
-    let code;
-    if (down) {
-      const entry = resolvedCodes.get(raw);
-      const prev = matchesResolvedEntry(raw, event, entry) ? entry.code : undefined;
-      code = event.repeat && prev ? prev : resolveKeyCode(event);
-      if (!code) return;
-      if (prev && prev !== code) {
-        resolvedCodes.delete(raw);
-        if (held.delete(prev)) {
-          const prevWire = physicalToWire.get(prev) || prev;
-          physicalToWire.delete(prev);
-          key('up', prevWire, eventModifiers(event), false);
-        }
+    const code = keyResolver.resolveEvent(event, (prev) => {
+      if (held.delete(prev)) {
+        const prevWire = physicalToWire.get(prev) || prev;
+        physicalToWire.delete(prev);
+        key('up', prevWire, eventModifiers(event), false);
       }
-      if (code !== raw && !(event.repeat && prev)) {
-        resolvedCodes.set(raw, { code, keyCode: event.keyCode || 0, location: event.location || 0 });
-      }
-    } else {
-      const entry = resolvedCodes.get(raw);
-      if (matchesResolvedEntry(raw, event, entry)) {
-        code = entry.code;
-        resolvedCodes.delete(raw);
-      } else {
-        code = resolveKeyCode(event);
-      }
-      if (!code) return;
-    }
+    });
+    if (!code) return;
     const rawMods = rawEventModifiers(event);
     const mods = swapEnabled() ? swapModBits(rawMods) : rawMods;
     if (down && getHost?.()?.platform === 'windows' &&
@@ -714,11 +682,14 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
     !node || node === window || node === document ||
     node === document.body || node === document.documentElement;
   function fallbackHardwareKey(event) {
-    if (event.defaultPrevented || !hasResolvedKey(event)) return;
+    if (event.defaultPrevented || !keyResolver.hasResolvedKey(event)) return;
     if (!isUnclaimedFocus(document.activeElement) || !isUnclaimedFocus(event.target)) return;
     if (connectionEl && !connectionEl.hidden) return;
     if (panelEl?.open) return;
-    if (event.type === 'keydown') stage.focus?.({ preventScroll: true });
+    if (event.type === 'keydown') {
+      if (isAndroidTouch) focusInputProxy();
+      else stage.focus?.({ preventScroll: true });
+    }
     hardwareKey(event);
   }
   stage.addEventListener('keydown', hardwareKey);
@@ -727,7 +698,8 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
   window.addEventListener('keyup', fallbackHardwareKey);
   window.addEventListener('paste', (event) => {
     if (!onBeforePaste || !pendingPaste) return;
-    if (document.activeElement !== stage && !stage.contains(document.activeElement)) return;
+    const active = document.activeElement;
+    if (active !== stage && !stage.contains(active) && !(isAndroidTouch && active === softKeyboard)) return;
     event.preventDefault();
     pendingPaste.resolve(extractClipboardData(event.clipboardData));
   });
@@ -744,6 +716,9 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
     openSoftKeyboard,
     closeSoftKeyboard,
     isSoftKeyboardOpen,
+    focusInputProxy,
+    isAndroidProxy,
+    setOnSoftKeyboardStateChange,
   } = installTouchInput({
     stage,
     zoom,
@@ -767,6 +742,9 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
     releaseLatchedCodes,
     onBeforePaste,
     onRemoteClipboardAction,
+    onHardwareKey: hardwareKey,
+    onProxyBlur: () => releaseAll(),
+    isCapturingPaste: () => capturingPaste,
   });
   flushPendingTapRef = flushPendingTap;
 
@@ -790,7 +768,7 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
     }
     held.clear();
     wireHeld.clear();
-    resolvedCodes.clear();
+    keyResolver.clear();
     physicalToWire.clear();
     metaChordKeys.clear();
     latched.clear();
@@ -816,8 +794,9 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
   setReliableChannelCloseHandler(() => releaseAll(false));
   // Release device state on deactivation.
   window.addEventListener('blur', () => releaseAll());
-  stage.addEventListener('blur', () => {
-    if (capturingPaste) return;
+  stage.addEventListener('blur', (event) => {
+    const target = event?.relatedTarget || document.activeElement;
+    if (capturingPaste || (isAndroidTouch && (target === softKeyboard || target === stage || stage.contains?.(target)))) return;
     flushPendingTap();
     const surviving = queuedTaps.splice(0);
     releaseAll();
@@ -838,6 +817,8 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
     openSoftKeyboard,
     closeSoftKeyboard,
     isSoftKeyboardOpen,
+    isAndroidProxy,
+    setOnSoftKeyboardStateChange,
     getAnchorClientY() {
       const { frame } = zoom;
       if (!frame) return null;

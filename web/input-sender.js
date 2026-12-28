@@ -606,9 +606,6 @@ export function inputSender(channel, mouseChannel) {
       view.setUint16(5, hasPos ? toU16(event.y) : 0, true);
       view.setFloat32(7, Number.isFinite(event.amount) ? event.amount : 0, true);
       channel.send(buf);
-    } else if (event.type === 'sas') {
-      // The Windows host reads this as plain text.
-      channel.send('sas');
     } else if (event.type === 'power' && (event.action === 'restart' || event.action === 'shutdown')) {
       // Fork: power actions stay JSON text.
       channel.send(JSON.stringify({ type: 'power', action: event.action }));
@@ -624,6 +621,10 @@ export function inputSender(channel, mouseChannel) {
         new Uint8Array(buf, 3).set(encoded);
         channel.send(buf);
       }
+    } else if (event.type === 'sas') {
+      flushMoveReliable();
+      flushWheel(true);
+      channel.send('sas');
     }
     return true;
   };
