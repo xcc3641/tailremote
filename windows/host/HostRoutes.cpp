@@ -1,9 +1,12 @@
 #include "HostInternal.h"
 #include "DisplayModes.h"
+#include "input/Stylus.h"
 #include "media/DesktopSync.h"
 #include "Service.h"
 #include "AutoUnlock.h"
+#include "SettingsStore.h"
 #include "VirtualDisplay.h"
+#include "media/VirtualDisplayPolicy.h"
 #include "WakeOnLAN.h"
 #include "WinFs.h"
 #include <objbase.h>
@@ -203,8 +206,10 @@ void registerCommonRoutes(http::Server& srv, bool isDirect, HostState& state) {
             }
         }
         auto doc = MutJsonDoc::object();
-        doc.root().set("service", "tailremote")
-                  .set("name", deviceName())
+        const std::string devId = settings::loadOrCreateDeviceId();
+        doc.root().set("service", "tailremote");
+        if (!devId.empty()) doc.root().set("deviceId", devId);
+        doc.root().set("name", deviceName())
                   .set("deviceType", deviceType())
                   .set("viewing", viewing);
         // Tells TailRemote apps on the tailnet that this host accepts /api/power.
@@ -284,12 +289,16 @@ void registerCommonRoutes(http::Server& srv, bool isDirect, HostState& state) {
             }
         }
 
+        if (const std::string devId = settings::loadOrCreateDeviceId(); !devId.empty()) {
+            payload.set("deviceId", devId);
+        }
         payload.set("name", deviceName())
                .set("platform", "windows")
                .set("deviceType", deviceType())
                .set("url", netAuthority.empty() ? std::string() : "https://" + netAuthority)
                .set("screenRecording", !outputs.empty())
-               .set("accessibility", true);
+               .set("accessibility", true)
+               .set("stylus", stylusSupported());
         auto codecs = payload.addArr("codecs");
         if (rtc.hevcSupported()) codecs.push("H265");
         codecs.push("H264");
@@ -372,8 +381,9 @@ void registerCommonRoutes(http::Server& srv, bool isDirect, HostState& state) {
                 }
                 if (isOnline) continue;
                 for (const auto& iface : entry.lan) {
-                    if (wol::matchesSubnet(localLans, iface.subnet, iface.ip)) {
-                        wakeable.push_back({entry.id, entry.name, entry.deviceType, iface.mac, iface.broadcast, iface.subnet, std::move(lastSeen)});
+                    if (const auto* matchedLocal = wol::findMatchingLan(localLans, iface.subnet, iface.ip)) {
+                        const std::string& bcast = !matchedLocal->broadcast.empty() ? matchedLocal->broadcast : iface.broadcast;
+                        wakeable.push_back({entry.id, entry.name, entry.deviceType, iface.mac, bcast, iface.subnet, std::move(lastSeen)});
                         break;
                     }
                 }
@@ -400,7 +410,8 @@ void registerCommonRoutes(http::Server& srv, bool isDirect, HostState& state) {
         }
         return doc;
     };
-    srv.Get("/api/status", [buildStatusDoc](const Req& r, Res& res){
+    srv.Get("/api/status", [&, buildStatusDoc](const Req& r, Res& res){
+        if (!test) updaterMgr.checkIfStale(resolvedLanguage(), skippedUpdateVersion());
         auto doc = buildStatusDoc(r);
         reply(res, doc);
     });
@@ -432,9 +443,9 @@ void registerCommonRoutes(http::Server& srv, bool isDirect, HostState& state) {
                 }
                 std::vector<TailnetPeer> onlinePeers;
                 if (!hasLocalMatch) {
-                    onlinePeers = availableDesktops(peersSnap);
+                    onlinePeers = state.peerCache.getFresh(peersSnap);
                 }
-                auto wr = wol::wakeInterfaces(targetInterfaces, {}, onlinePeers, deviceName());
+                auto wr = wol::wakeInterfaces(targetInterfaces, {}, onlinePeers, deviceName(), &localLans);
                 if (!wr.ok) return replyError(res, wr.error, wr.httpStatus);
                 auto out = MutJsonDoc::object();
                 out.root().set("ok", true).set("mac", wr.mac).set("via", wr.via).set("relayed", wr.relayed);
@@ -583,6 +594,12 @@ void registerCommonRoutes(http::Server& srv, bool isDirect, HostState& state) {
                 int scale = hiDPI ? 2 : 1;
                 std::string modeErr;
                 ok = modes::change(*d, reqW * scale, reqH * scale, &modeErr);
+                if (!ok && modeErr == modes::kNoPhysicalMonitor) {
+                    auto error = MutJsonDoc::object();
+                    error.root().set("error", "No physical monitor detected. Add a virtual display to match this screen.")
+                                .set("code", modes::kNoPhysicalMonitor);
+                    return reply(res, error, 400);
+                }
                 if (!ok && !modeErr.empty()) return replyError(res, modeErr, 400);
             }
         }
@@ -660,8 +677,8 @@ void registerCommonRoutes(http::Server& srv, bool isDirect, HostState& state) {
         std::unique_lock modeLock(state.displayModeMutex);
         if (!vdd::isDriverInstalled()) {
             if (vdd::isProcessElevated()) {
-                int pxW = std::clamp(reqW * (hiDPI ? 2 : 1), 640, 5120) & ~1;
-                int pxH = std::clamp(reqH * (hiDPI ? 2 : 1), 480, 2880) & ~1;
+                int pxW = vdd::policy::virtualPixelSide(reqW, hiDPI, 640);
+                int pxH = vdd::policy::virtualPixelSide(reqH, hiDPI, 480);
                 auto inst = vdd::downloadAndInstallDriverSilent(pxW, pxH, true);
                 if (!inst.ok) {
                     {

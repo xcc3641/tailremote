@@ -1,4 +1,5 @@
 #pragma once
+#include "input/Stylus.h"
 #include <windows.h>
 #include <cstdint>
 #include <mutex>
@@ -9,10 +10,17 @@ namespace tv {
 class Input {
 public:
     using InputSink = void (*)(void* ctx, UINT count, const INPUT* events);
+    using PenSink = Stylus::PenSink;
 
-    explicit Input(RECT bounds, InputSink sink = nullptr, void* sinkCtx = nullptr)
-        : bounds_(bounds), sink_(sink), sinkCtx_(sinkCtx) {}
-    void setBounds(RECT bounds) { std::lock_guard lock(mutex_); bounds_ = bounds; }
+    explicit Input(RECT bounds, InputSink sink = nullptr, void* sinkCtx = nullptr,
+                   PenSink penSink = nullptr, void* penSinkCtx = nullptr)
+        : bounds_(bounds), sink_(sink), sinkCtx_(sinkCtx), stylus_(penSink, penSinkCtx) {}
+    RECT bounds() { std::lock_guard lock(mutex_); return bounds_; }
+    void setBounds(RECT bounds);
+    void setStylusTimeoutMs(DWORD timeoutMs) {
+        std::lock_guard lock(mutex_);
+        stylus_.setInactivityTimeoutMs(timeoutMs);
+    }
     void receiveBinary(const uint8_t* data, size_t len);
     void release();
     void typeText(std::wstring_view text);
@@ -44,5 +52,6 @@ private:
     bool magnifyActive_ = false;
     bool magnifySynthCtrl_ = false;
     double magnifyAccum_ = 0.0;
+    Stylus stylus_;
 };
 }
