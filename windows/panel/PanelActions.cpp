@@ -360,6 +360,7 @@ void showPeers(std::optional<std::vector<Peer>> &result, bool complete) {
         stalePeers = false;
         peers = std::move(*result);
         render(true);
+        refreshPeerPointerState();
         return;
     }
     const bool prevStale = stalePeers;
@@ -372,7 +373,8 @@ void showPeers(std::optional<std::vector<Peer>> &result, bool complete) {
             : L"";
         peers = std::move(*result);
         if (focused >= FirstPeer) {
-            auto peer = std::find_if(peers.begin(), peers.end(), [&](const Peer &p) { return p.dns == dns; });
+            auto peer = std::find_if(peers.begin(), peers.end(),
+                                     [&](const Peer &p) { return p.dns == dns && peerHasAction(p); });
             focused = peer == peers.end() ? Login : FirstPeer + int(peer - peers.begin());
         }
         if (hovered >= FirstPeer) hovered = 0;
@@ -381,6 +383,7 @@ void showPeers(std::optional<std::vector<Peer>> &result, bool complete) {
         pressedPeerName = -1;
     }
     render(changed);
+    if (changed) refreshPeerPointerState();
 }
 
 bool openUrl(const std::wstring &url, bool appMode) {
